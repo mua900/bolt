@@ -37,6 +37,8 @@ add_library(bolt STATIC
 	src/app/asset.cpp
 	src/app/draw.hpp
 	src/app/draw.cpp
+	src/app/draw_util.hpp
+	src/app/draw_util.cpp
 	src/app/shader.hpp
 	src/app/shader.cpp
 	src/app/draw_types.hpp

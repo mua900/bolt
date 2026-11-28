@@ -2047,31 +2047,37 @@ namespace bolt
         return textures.get(handle.index);
     }
 
-    DrawId RenderContext::make_instance_draw_group(int init_size)
+    DrawId RenderContext::make_instance_draw_group(MeshId mesh, int init_size)
     {
-        return make_draw_group(graphics_instance, TEXTURE_INVALID, init_size);
+        return make_draw_group_mesh(mesh, graphics_instance, TEXTURE_INVALID, init_size);
     }
 
-    DrawId RenderContext::make_texture_draw_group(Texture texture, int init_size)
+    DrawId RenderContext::make_texture_draw_group(MeshId mesh, Texture texture, int init_size)
     {
-        return make_draw_group(graphics_instance_texture, texture, init_size);
+        return make_draw_group_mesh(mesh, graphics_instance_texture, texture, init_size);
     }
 
-    DrawId RenderContext::make_unlit_draw_group(int init_size)
+    DrawId RenderContext::make_unlit_draw_group(MeshId mesh, int init_size)
     {
-        return make_draw_group(graphics_instance_swapchain, TEXTURE_INVALID, init_size);
+        return make_draw_group_mesh(mesh, graphics_instance_swapchain, TEXTURE_INVALID, init_size);
     }
 
-    DrawId RenderContext::make_unlit_texture_draw_group(Texture texture, int init_size)
+    DrawId RenderContext::make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size)
     {
-        return make_draw_group(graphics_instance_texture_swapchain, texture, init_size);
+        return make_draw_group_mesh(mesh, graphics_instance_texture_swapchain, texture, init_size);
     }
 
     DrawId RenderContext::make_draw_group(GraphicsPipelineId id, Texture texture, int size)
     {
+        return make_draw_group_mesh(MeshQuad, id, texture, size);
+    }
+
+    DrawId RenderContext::make_draw_group_mesh(MeshId mesh, GraphicsPipelineId id, Texture texture, int size)
+    {
         GraphicsPipeline& pipeline = graphics.get(id);
         DrawGroup group = {};
         group.texture = texture;
+        group.mesh = mesh;
         group.offset = next_offset;
         group.capacity = size;
         group.used = 0;

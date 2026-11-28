@@ -75,8 +75,8 @@ bool initialize(void *userdata, Application *app)
 
 	bolt::DrawId id = app->render.make_draw_group(app->render.graphics_instance_texture, texture, 4);
 	bolt::DrawId id_solid = app->render.make_draw_group(app->render.graphics_instance, TEXTURE_INVALID, 1024);
-	bolt::DrawId id_text = app->render.make_unlit_texture_draw_group(text.texture, 1);
-	bolt::DrawId id_text2 = app->render.make_unlit_texture_draw_group(text2.texture, 1);
+	bolt::DrawId id_text = app->render.make_unlit_texture_draw_group(MeshQuad, text.texture, 1);
+	bolt::DrawId id_text2 = app->render.make_unlit_texture_draw_group(MeshQuad, text2.texture, 1);
 	if (!(id.is_valid() && id_solid.is_valid() && id_text.is_valid() && id_text2.is_valid()))
 	{
 		return false;

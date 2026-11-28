@@ -1,4 +1,5 @@
 #include "application.hpp"
+#include "draw_util.hpp"
 #include "util/log.hpp"
 
 #include <iostream>
@@ -127,6 +128,12 @@ namespace bolt
 
         if (!init_gpu_renderer(&render, &conf.render, window.window))
         {
+            return false;
+        }
+
+        if (!init_draw_util(&render))
+        {
+            log_error("Couldn't init draw utils");
             return false;
         }
 
