@@ -6,6 +6,7 @@
 #include "asset.hpp"
 #include "input.hpp"
 #include "text.hpp"
+#include "draw.hpp"
 
 #include "util/common.hpp"
 #include "util/template.hpp"
@@ -764,6 +765,20 @@ namespace bolt
     };
 
     void set_text_editor_cursor(MouseState *mouse, bolt::Rectangle text_area, bolt::Direction dir);
+    void draw_ui_state(RenderContext& render, UiState& state);
+
+    void render_text_button(RenderContext& render, const TextButton& button);
+    void render_image_button(RenderContext& render, const ImageButton& button);
+    void render_label(RenderContext& render, const Label& label);
+    void render_rectangle_outline(RenderContext& render, Rectangle rect, Color color, bool center);
+    void render_discrete_slider(RenderContext& render, const DiscreteSlider& slider);
+    void render_slider(RenderContext& render, Rectangle area, vec2 knob_scale, float value, Color slider_color, Color knob_color, const Text& text);
+    void render_panel(RenderContext& render, const Panel& panel);
+    void render_value_panel(RenderContext& render, const UiState& ui, const ValuePanel& panel);
+    void render_button_group(RenderContext& render, const ButtonGroup& group);
+    void render_text_editor(RenderContext& render, TextEditor& editor);
+    void render_text_field(RenderContext& render, Text_Field& text_field);
+    void render_dropdown(RenderContext& render, const Drop_Down_List& list);
 
 } // namespace
 

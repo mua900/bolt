@@ -192,8 +192,6 @@ namespace bolt
         void update_ui_state(bolt::vec2 window_size);
         void update_ui_pos();
 
-        void draw_ui_state(UiState& state);
-
         bool on_mouse_down();
         void on_mouse_up(int button);
         void on_mouse_move();
@@ -210,20 +208,6 @@ namespace bolt
         void toggle_text_input();
 
         bool read_asset_catalog(String_Builder& path, AssetInitConfig asset_config);
-
-        void render_rectangle_outline(bolt::Rectangle rect, bolt::Color color, bool center = true) const;
-        void render_rectangle(bolt::Rectangle rect, bolt::Color color, bool center = true) const;
-
-        Icon create_icon(AssetId image, bolt::Color background);
-
-        void render_slider(bolt::Rectangle area, bolt::vec2 knob_scale, float value, bolt::Color slider_color, bolt::Color knob_color, const Text& text) const;
-        void render_text_field(Text_Field& text_field) const;
-        void render_text_editor(TextEditor& editor) const;
-        void render_dropdown(const Drop_Down_List& list) const;
-        void render_discrete_slider(const DiscreteSlider& slider) const;
-        void render_panel(const Panel& panel) const;
-        void render_value_panel(const UiState& ui, const ValuePanel& panel) const;
-        void render_button_group(const ButtonGroup& group) const;
     };
 
     void get_base_path(String_Builder& builder);
