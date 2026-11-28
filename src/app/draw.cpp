@@ -1130,8 +1130,8 @@ namespace bolt
         render->graphics_instance_texture = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance, pipeline_instance_texture, true, true));
         render->graphics_light = render->graphics.add(GraphicsPipeline(pipeline_parameters_light, pipeline_light, true, true));
         render->graphics_composition = render->graphics.add(GraphicsPipeline(pipeline_parameters_composition, pipeline_composition, true, false));
-        render->graphics_instance_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_swapchain, true, false));
-        render->graphics_instance_texture_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_texture_swapchain, true, false));
+        render->graphics_instance_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_swapchain, true, true));
+        render->graphics_instance_texture_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_texture_swapchain, true, true));
         render->vertex_buffer = render->buffers.add(GPUBuffer(vertex_buffer, GPUBufferVertex, InitVertexBufferSize, false));
         render->index_buffer = render->buffers.add(GPUBuffer(index_buffer, GPUBufferIndex, InitIndexBufferSize, false));
         render->vertex_instance_buffer = render->buffers.add(GPUBuffer(vertex_instance_buffer, GPUBufferVertex, InitVertexBufferSize, false));
@@ -2040,6 +2040,26 @@ namespace bolt
     GPUTexture& RenderContext::get_texture(Texture handle)
     {
         return textures.get(handle.index);
+    }
+
+    DrawId RenderContext::make_instance_draw_group(int init_size)
+    {
+        return make_draw_group(graphics_instance, TEXTURE_INVALID, init_size);
+    }
+
+    DrawId RenderContext::make_texture_draw_group(Texture texture, int init_size)
+    {
+        return make_draw_group(graphics_instance_texture, texture, init_size);
+    }
+
+    DrawId RenderContext::make_unlit_draw_group(int init_size)
+    {
+        return make_draw_group(graphics_instance_swapchain, TEXTURE_INVALID, init_size);
+    }
+
+    DrawId RenderContext::make_unlit_texture_draw_group(Texture texture, int init_size)
+    {
+        return make_draw_group(graphics_instance_texture_swapchain, texture, init_size);
     }
 
     DrawId RenderContext::make_draw_group(GraphicsPipelineId id, Texture texture, int size)

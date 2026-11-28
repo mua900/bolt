@@ -550,6 +550,11 @@ namespace bolt
         DrawId make_draw_group(GraphicsPipelineId id, Texture texture, int init_size);
         GraphicsPipelineId make_graphics_pipeline(GraphicsPipelineParameters& params, SDL_GPUShader* vertex, SDL_GPUShader* fragment); // -1 on fail
 
+        DrawId make_instance_draw_group(int init_size);
+        DrawId make_texture_draw_group(Texture texture, int init_size);
+        DrawId make_unlit_draw_group(int init_size);
+        DrawId make_unlit_texture_draw_group(Texture texture, int init_size);
+
         MeshId make_mesh(MeshInstanceData& mesh);
 
         DrawGroup& get_draw_group(DrawId id) const;
