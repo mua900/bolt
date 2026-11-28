@@ -26,7 +26,7 @@ namespace bolt
     void draw_generic(RenderContext& render, GraphicsPipeline& pipeline);
 
     void draw_mesh(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass, int instance_buffer, int instance_size);
-    void draw_quads_texture(RenderContext& render, DrawGroup& group);
+    void draw_quads_texture(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass);
 
     // failure if the size of the arrays don't match what's expected
     void generate_quad_mesh(MeshInstanceData& data, MeshReference* mesh);
@@ -160,7 +160,7 @@ namespace bolt
             {
                 if (group.used > 0)
                 {
-                    draw_quads_texture(context, group);
+                    draw_quads_texture(context, group, context.frame.render_pass);
                 }
             }
         }
@@ -277,7 +277,9 @@ namespace bolt
 
         if (!context.start_unlit_pass(swapchain))
         {
+            reset_frame_data(context);
             context.submit_command_buffer();
+            log_error("Couldn't start unlit render pass: %s", SDL_GetError());
             return;
         }
 
@@ -302,7 +304,7 @@ namespace bolt
             {
                 if (group.used > 0)
                 {
-                    draw_quads_texture(context, group);
+                    draw_quads_texture(context, group, context.frame.unlit_pass);
                 }
             }
         }
@@ -487,7 +489,7 @@ namespace bolt
 
         unlit_pass = SDL_BeginGPURenderPass(frame.command_buffer, color_targets, 1, nullptr);
 
-        set_mvp(nullptr, MatrixDontUse);
+        set_mvp(nullptr, MatrixDontUse, window_size.x, window_size.y);
 
         frame.unlit_pass = unlit_pass;
         return unlit_pass ? true : false;
@@ -858,6 +860,7 @@ namespace bolt
         GraphicsPipelineParameters pipeline_parameters_instance = get_default_graphics_pipeline_parameters();
         GraphicsPipelineParameters pipeline_parameters_light = get_default_graphics_pipeline_parameters();
         GraphicsPipelineParameters pipeline_parameters_composition = get_default_graphics_pipeline_parameters();
+        GraphicsPipelineParameters pipeline_parameters_instance_swapchain = get_default_graphics_pipeline_parameters();
 
         pipeline_parameters.depth_format = DepthFormat;
         pipeline_parameters_instance.depth_format = DepthFormat;
@@ -869,11 +872,12 @@ namespace bolt
         pipeline_parameters_composition.format = SDL_GetGPUSwapchainTextureFormat(render->device, window);
         pipeline_parameters_composition.input = InputComposition;
 
-        GraphicsPipelineParameters pipeline_parameters_instance_swapchain = pipeline_parameters_instance;
+        pipeline_parameters_instance_swapchain.input = InputInstance;
         pipeline_parameters_instance_swapchain.format = swapchain_format;
 
         SDL_GPUGraphicsPipeline* pipeline = create_gpu_graphics_pipeline(&pipeline_parameters, render, shaders.vertex, shaders.fragment);
-        if (!pipeline) {
+        if (!pipeline)
+        {
             log_error("Failed to create graphics pipeline: %s", SDL_GetError());
             return false;
         }
@@ -899,9 +903,21 @@ namespace bolt
             return false;
         }
 
-        // these are not needed if we are not doing lighting
-        SDL_GPUGraphicsPipeline* pipeline_instance_swapchain = nullptr;
-        SDL_GPUGraphicsPipeline* pipeline_instance_texture_swapchain = nullptr;
+
+        SDL_GPUGraphicsPipeline* pipeline_instance_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragment);
+        if (!pipeline_instance_swapchain)
+        {
+            log_error("Failed to create graphics pipeline: %s", SDL_GetError());
+            return false;
+        }
+
+        SDL_GPUGraphicsPipeline* pipeline_instance_texture_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragmentTexture);
+        if (!pipeline_instance_texture_swapchain)
+        {
+            log_error("Failed to create graphics pipeline: %s", SDL_GetError());
+            return false;
+        }
+
         SDL_GPUGraphicsPipeline* pipeline_light = nullptr;
         SDL_GPUGraphicsPipeline* pipeline_composition = nullptr;
         if (conf->doLights)
@@ -915,20 +931,6 @@ namespace bolt
 
             pipeline_composition = create_gpu_graphics_pipeline(&pipeline_parameters_composition, render, shaders.vertexComposition, shaders.fragmentComposition);
             if (!pipeline_composition)
-            {
-                log_error("Failed to create graphics pipeline: %s", SDL_GetError());
-                return false;
-            }
-
-            pipeline_instance_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragment);
-            if (!pipeline_instance_swapchain)
-            {
-                log_error("Failed to create graphics pipeline: %s", SDL_GetError());
-                return false;
-            }
-
-            pipeline_instance_texture_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragmentTexture);
-            if (!pipeline_instance_texture_swapchain)
             {
                 log_error("Failed to create graphics pipeline: %s", SDL_GetError());
                 return false;
@@ -1195,14 +1197,17 @@ namespace bolt
         return true;
     }
 
-    void RenderContext::set_mvp(mat4* mat, DrawMatrixUsage usage)
+    void RenderContext::set_mvp(mat4* mat, DrawMatrixUsage usage, int width, int height)
     {
+        if (width == 0) width = RenderTargetWidth;
+        if (height == 0) height = RenderTargetHeight;
+        float half_width = width/2;
+        float half_height = height/2;
+
         switch (usage)
         {
             case MatrixDontUse:
             {
-                float half_width = RenderTargetWidth/2;
-                float half_height = RenderTargetHeight/2;
                 bolt::mat4 orthographic = bolt::orthographic_projection_matrix(-half_width, half_width,
                                                                                  -half_height, half_height,
                                                                                   0, 1);
@@ -1218,8 +1223,6 @@ namespace bolt
             }
             case MatrixIsModel:
             {
-                float half_width = RenderTargetWidth/2;
-                float half_height = RenderTargetHeight/2;
                 bolt::mat4 orthographic = bolt::orthographic_projection_matrix(-half_width, half_width,
                                                                                  -half_height, half_height,
                                                                                   0, 1);
@@ -2307,9 +2310,9 @@ namespace bolt
         SDL_DrawGPUIndexedPrimitives(pass, reference.index_count, group.used, 0, 0, 0);
     }
 
-    void draw_quads_texture(RenderContext& render, DrawGroup& group)
+    void draw_quads_texture(RenderContext& render, DrawGroup& group, SDL_GPURenderPass *pass)
     {
-        ASSERT(render.frame.render_pass || render.frame.unlit_pass);
+        ASSERT(pass);
 
         render.set_mvp(group.matrix, group.matrix_usage);
 
@@ -2319,8 +2322,8 @@ namespace bolt
         sampler_binding.texture = texture.texture;
         sampler_binding.sampler = render.sampler;
 
-        SDL_BindGPUFragmentStorageTextures(render.frame.render_pass, 0, &texture.texture, 1);
-        SDL_BindGPUFragmentSamplers(render.frame.render_pass, 0, &sampler_binding, 1);
+        SDL_BindGPUFragmentStorageTextures(pass, 0, &texture.texture, 1);
+        SDL_BindGPUFragmentSamplers(pass, 0, &sampler_binding, 1);
 
         SDL_GPUBufferBinding vertex_bindings[2] = {};
         SDL_GPUBufferBinding index_binding = {};
@@ -2336,9 +2339,9 @@ namespace bolt
 
         MeshReference reference = render.mesh_ref[group.mesh];
 
-        SDL_BindGPUVertexBuffers(render.frame.render_pass, 0, vertex_bindings, 2);
-        SDL_BindGPUIndexBuffer(render.frame.render_pass, &index_binding, SDL_GPU_INDEXELEMENTSIZE_16BIT);
-        SDL_DrawGPUIndexedPrimitives(render.frame.render_pass, reference.index_count, group.used, reference.index_offset, reference.vertex_offset, 0);
+        SDL_BindGPUVertexBuffers(pass, 0, vertex_bindings, 2);
+        SDL_BindGPUIndexBuffer(pass, &index_binding, SDL_GPU_INDEXELEMENTSIZE_16BIT);
+        SDL_DrawGPUIndexedPrimitives(pass, reference.index_count, group.used, reference.index_offset, reference.vertex_offset, 0);
     }
 
     // unused

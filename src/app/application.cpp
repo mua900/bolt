@@ -100,6 +100,8 @@ namespace bolt
             }
 
             SDL_ShowWindow(w);
+
+            render.window_size = { conf.window_width, conf.window_height };
         }
 
         if (!audio_player.initialize())
@@ -220,10 +222,11 @@ namespace bolt
                 }
                 case SDL_EVENT_WINDOW_RESIZED:
                 {
-    				int render_size_x, render_size_y;
-    				SDL_GetWindowSize(window.window, &render_size_x, &render_size_y);
+    				int window_size_x, window_size_y;
+    				SDL_GetWindowSize(window.window, &window_size_x, &window_size_y);
+                    render.window_size = { window_size_x, window_size_y };
 
-                    update_ui_state(bolt::vec2(render_size_x, render_size_y));
+                    update_ui_state(bolt::vec2(window_size_x, window_size_y));
 
                     break;
                 }

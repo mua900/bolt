@@ -443,7 +443,7 @@ int main()
 
 	InitConfiguration conf = bolt::get_default_init_configuration();
 	conf.render.gpuDebug = true;
-	// conf.render.doLights = true;
+	conf.render.doLights = true;
 	conf.render.sample_count = SampleCount4;
 
 	if (!app.initialize(conf))

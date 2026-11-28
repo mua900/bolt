@@ -302,7 +302,7 @@ namespace bolt
         // @todo cleanup this isn't used for lights
         DArray<DrawGroup> groups = {};
 
-        bool use_predefined_buffers = false; // use the ones in the RenderContext and ignore these ones
+        bool use_predefined_buffers = false; // use the ones in the RenderContext and ignore the fields on this one
         bool frame_data = false;  // do we need to upload the instance data for this every frame?
 
         GraphicsPipeline() {}
@@ -405,6 +405,7 @@ namespace bolt
 
     struct RenderContext {
         bolt::vec2 render_size = {};
+        bolt::ivec2 window_size = {};
 
         // sample count for render and depth targets
         SampleCount sample_count = {};
@@ -570,7 +571,7 @@ namespace bolt
 
         void copy_to_swapchain(SDL_GPUTexture *texture, SDL_GPUTexture* swapchain, u32 swapchain_width, u32 swapchain_height);
 
-        void set_mvp(mat4* mat, DrawMatrixUsage usage);
+        void set_mvp(mat4* mat, DrawMatrixUsage usage, int width = 0, int height = 0);
 
         bolt::vec2 transformWorld(bolt::vec2 p) const;
         bolt::vec2 transformScreen(bolt::vec2 p) const;
