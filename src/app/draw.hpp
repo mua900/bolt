@@ -373,6 +373,7 @@ namespace bolt
         SDL_GPURenderPass* render_pass = nullptr;
         SDL_GPURenderPass* light_pass = nullptr;
         SDL_GPURenderPass* composition_pass = nullptr;
+        SDL_GPURenderPass* unlit_pass = nullptr;
         SDL_GPUCopyPass* copy_pass = nullptr;
     };
 
@@ -439,6 +440,8 @@ namespace bolt
         GraphicsPipelineId graphics_instance_texture = {};
         GraphicsPipelineId graphics_light = {};
         GraphicsPipelineId graphics_composition = {};
+        GraphicsPipelineId graphics_instance_swapchain = {};
+        GraphicsPipelineId graphics_instance_texture_swapchain = {};
 
         BucketList<GraphicsPipeline> graphics = {};
 
@@ -535,6 +538,9 @@ namespace bolt
 
         bool start_composition_pass(SDL_GPUTexture* swapchain);
         void end_composition_pass();
+
+        bool start_unlit_pass(SDL_GPUTexture* swapchain);
+        void end_unlit_pass();
 
         u32 allocate_gpu_buffer(GPUBufferUsage usage, u32 size, bool per_frame);
         bool set_vertex_buffer(u32 buffer);
@@ -657,12 +663,12 @@ namespace bolt
     bool add_point_light(RenderContext& render, PointLight& light);
     bool add_point_lights(RenderContext& render, PointLight *lights, int num_lights);
 
-    bool queue_draw(RenderContext& render, DrawGroup& group, InstanceData& data);
+    void queue_draw(RenderContext& render, DrawGroup& group, InstanceData& data);
 
     // user functions
     void queue_draw_mesh(RenderContext& render, MeshDraw& draw);
     // returns false if there is no space left in the group buffer
-    bool queue_draw_group(RenderContext& render, InstanceData& data, DrawId groupId);
+    void queue_draw_group(RenderContext& render, InstanceData& data, DrawId groupId);
 
     // render text to a texture and return it
     Texture render_text(RenderContext& render, String text, Font font, bolt::Color color);
@@ -672,7 +678,9 @@ namespace bolt
     Text create_text(RenderContext& render, String text, Font font, bolt::Color color);
 
     // convenience
-    bool draw(RenderContext& render, Draw& d, DrawId groupId);
+    void draw(RenderContext& render, Draw& d, DrawId groupId);
+
+    InstanceData get_instance_data(Draw& d);
 
     u16 pack_unorm16(float x, float range);
     float unpack_unorm16(u16 x, float range);
@@ -682,9 +690,6 @@ namespace bolt
 
     u32 pack_scale(vec2 v);
     vec2 unpack_scale(u32 v);
-
-    u16 pack_rotation(float rot);
-    float unpack_rotation(u16 rot);
 
 } // namespace
 

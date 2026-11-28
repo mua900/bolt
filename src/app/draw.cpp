@@ -272,11 +272,42 @@ namespace bolt
             }
 
             // copy render target to swapchain
-            if (context.sample_count == SampleCount1)
+            context.copy_to_swapchain(context.render_target, swapchain, swapchain_width, swapchain_height);
+        }
+
+        if (!context.start_unlit_pass(swapchain))
+        {
+            context.submit_command_buffer();
+            return;
+        }
+
+        GraphicsPipeline& pipelineInstanceSwapchain = context.graphics.get(context.graphics_instance_swapchain);
+        if (pipelineInstanceSwapchain.groups.size() > 0)
+        {
+            SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceSwapchain.pipeline);
+            for (DrawGroup& group : pipelineInstanceSwapchain.groups)
             {
-                context.copy_to_swapchain(context.render_target, swapchain, swapchain_width, swapchain_height);
+                if (group.used > 0)
+                {
+                    draw_mesh(context, group, context.frame.unlit_pass, context.instance_buffer, sizeof(InstanceData));
+                }
             }
         }
+
+        GraphicsPipeline& pipelineInstanceTextureSwapchain = context.graphics.get(context.graphics_instance_texture_swapchain);
+        if (pipelineInstanceTextureSwapchain.groups.size() > 0)
+        {
+            SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceTextureSwapchain.pipeline);
+            for (DrawGroup& group : pipelineInstanceTextureSwapchain.groups)
+            {
+                if (group.used > 0)
+                {
+                    draw_quads_texture(context, group);
+                }
+            }
+        }
+
+        context.end_unlit_pass();
 
         context.submit_command_buffer();
 
@@ -350,7 +381,7 @@ namespace bolt
         color_targets[0].resolve_mip_level = 0;
         color_targets[0].resolve_layer = 0;
         color_targets[0].cycle = true;
-        color_targets[0].cycle_resolve_texture = false;
+        color_targets[0].cycle_resolve_texture = true;
 
         SDL_GPUDepthStencilTargetInfo depth_stencil_info = {};
         depth_stencil_info.texture = depth_target;               /**< The texture that will be used as the depth stencil target by the render pass. */
@@ -436,6 +467,36 @@ namespace bolt
         ASSERT(frame.composition_pass);
         SDL_EndGPURenderPass(frame.composition_pass);
         frame.composition_pass = nullptr;
+    }
+
+    bool RenderContext::start_unlit_pass(SDL_GPUTexture *swapchain) {
+        SDL_GPURenderPass* unlit_pass = nullptr;
+
+        SDL_GPUColorTargetInfo color_targets[1] = {};
+        color_targets[0].texture = swapchain;
+        color_targets[0].mip_level = 0;
+        color_targets[0].layer_or_depth_plane = 0;
+        color_targets[0].clear_color = SDL_FColor {};
+        color_targets[0].load_op = SDL_GPU_LOADOP_LOAD;
+        color_targets[0].store_op = SDL_GPU_STOREOP_STORE;
+        color_targets[0].resolve_texture = nullptr;
+        color_targets[0].resolve_mip_level = 0;
+        color_targets[0].resolve_layer = 0;
+        color_targets[0].cycle = false;
+        color_targets[0].cycle_resolve_texture = false;
+
+        unlit_pass = SDL_BeginGPURenderPass(frame.command_buffer, color_targets, 1, nullptr);
+
+        set_mvp(nullptr, MatrixDontUse);
+
+        frame.unlit_pass = unlit_pass;
+        return unlit_pass ? true : false;
+    }
+
+    void RenderContext::end_unlit_pass() {
+        ASSERT(frame.unlit_pass);
+        SDL_EndGPURenderPass(frame.unlit_pass);
+        frame.unlit_pass = nullptr;
     }
 
     void RenderContext::copy_to_swapchain(SDL_GPUTexture *texture, SDL_GPUTexture* swapchain, u32 swapchain_width, u32 swapchain_height)
@@ -791,6 +852,8 @@ namespace bolt
             return false;
         }
 
+        SDL_GPUTextureFormat swapchain_format = SDL_GetGPUSwapchainTextureFormat(render->device, window);
+
         GraphicsPipelineParameters pipeline_parameters = get_default_graphics_pipeline_parameters();
         GraphicsPipelineParameters pipeline_parameters_instance = get_default_graphics_pipeline_parameters();
         GraphicsPipelineParameters pipeline_parameters_light = get_default_graphics_pipeline_parameters();
@@ -805,6 +868,9 @@ namespace bolt
 
         pipeline_parameters_composition.format = SDL_GetGPUSwapchainTextureFormat(render->device, window);
         pipeline_parameters_composition.input = InputComposition;
+
+        GraphicsPipelineParameters pipeline_parameters_instance_swapchain = pipeline_parameters_instance;
+        pipeline_parameters_instance_swapchain.format = swapchain_format;
 
         SDL_GPUGraphicsPipeline* pipeline = create_gpu_graphics_pipeline(&pipeline_parameters, render, shaders.vertex, shaders.fragment);
         if (!pipeline) {
@@ -833,6 +899,9 @@ namespace bolt
             return false;
         }
 
+        // these are not needed if we are not doing lighting
+        SDL_GPUGraphicsPipeline* pipeline_instance_swapchain = nullptr;
+        SDL_GPUGraphicsPipeline* pipeline_instance_texture_swapchain = nullptr;
         SDL_GPUGraphicsPipeline* pipeline_light = nullptr;
         SDL_GPUGraphicsPipeline* pipeline_composition = nullptr;
         if (conf->doLights)
@@ -846,6 +915,20 @@ namespace bolt
 
             pipeline_composition = create_gpu_graphics_pipeline(&pipeline_parameters_composition, render, shaders.vertexComposition, shaders.fragmentComposition);
             if (!pipeline_composition)
+            {
+                log_error("Failed to create graphics pipeline: %s", SDL_GetError());
+                return false;
+            }
+
+            pipeline_instance_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragment);
+            if (!pipeline_instance_swapchain)
+            {
+                log_error("Failed to create graphics pipeline: %s", SDL_GetError());
+                return false;
+            }
+
+            pipeline_instance_texture_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragmentTexture);
+            if (!pipeline_instance_texture_swapchain)
             {
                 log_error("Failed to create graphics pipeline: %s", SDL_GetError());
                 return false;
@@ -1045,6 +1128,8 @@ namespace bolt
         render->graphics_instance_texture = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance, pipeline_instance_texture, true, true));
         render->graphics_light = render->graphics.add(GraphicsPipeline(pipeline_parameters_light, pipeline_light, true, true));
         render->graphics_composition = render->graphics.add(GraphicsPipeline(pipeline_parameters_composition, pipeline_composition, true, false));
+        render->graphics_instance_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_swapchain, true, false));
+        render->graphics_instance_texture_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_texture_swapchain, true, false));
         render->vertex_buffer = render->buffers.add(GPUBuffer(vertex_buffer, GPUBufferVertex, InitVertexBufferSize, false));
         render->index_buffer = render->buffers.add(GPUBuffer(index_buffer, GPUBufferIndex, InitIndexBufferSize, false));
         render->vertex_instance_buffer = render->buffers.add(GPUBuffer(vertex_instance_buffer, GPUBufferVertex, InitVertexBufferSize, false));
@@ -2081,7 +2166,7 @@ namespace bolt
         }
     }
 
-    bool queue_draw_group(RenderContext& render, InstanceData& data, DrawId groupId)
+    void queue_draw_group(RenderContext& render, InstanceData& data, DrawId groupId)
     {
         DrawGroup& group = render.get_draw_group(groupId);
         if (group.capacity < group.used + 1)
@@ -2089,22 +2174,22 @@ namespace bolt
             // next can never be the first so never 0
             if (group.next != 0)
             {
-                return queue_draw_group(render, data, DrawId(groupId.graphics, group.next));
+                queue_draw_group(render, data, DrawId(groupId.graphics, group.next));
             }
             else
             {
                 DrawId next = render.make_draw_group(groupId.graphics, group.texture, group.capacity);
                 group.next = next.draw;
-                return queue_draw(render, render.get_draw_group(next), data);
+                queue_draw(render, render.get_draw_group(next), data);
             }
         }
         else
         {
-            return queue_draw(render, group, data);
+            queue_draw(render, group, data);
         }
     }
 
-    bool queue_draw(RenderContext& render, DrawGroup& group, InstanceData& data)
+    void queue_draw(RenderContext& render, DrawGroup& group, InstanceData& data)
     {
         if (group.capacity < group.used + 1)
         {
@@ -2115,11 +2200,15 @@ namespace bolt
         group.used += 1;
 
         render.instanceData.mark_full();
-
-        return true;
     }
 
-    bool draw(RenderContext& render, Draw& d, DrawId groupId)
+    void draw(RenderContext& render, Draw& d, DrawId groupId)
+    {
+        InstanceData data = get_instance_data(d);
+        queue_draw_group(render, data, groupId);
+    }
+
+    InstanceData get_instance_data(Draw& d)
     {
         InstanceData data = {};
         data.x = d.position.x;
@@ -2131,8 +2220,7 @@ namespace bolt
         data.sourceOffset = pack_unorm16x2(d.sourceOffset);
         data.sourceScale = pack_unorm16x2(d.sourceScale);
         //data.flags = d.flip;
-
-        return queue_draw_group(render, data, groupId);
+        return data;
     }
 
     void draw_mesh(RenderContext& render, MeshDraw& draw)
@@ -2221,7 +2309,7 @@ namespace bolt
 
     void draw_quads_texture(RenderContext& render, DrawGroup& group)
     {
-        ASSERT(render.frame.render_pass);
+        ASSERT(render.frame.render_pass || render.frame.unlit_pass);
 
         render.set_mvp(group.matrix, group.matrix_usage);
 
@@ -2556,19 +2644,6 @@ namespace bolt
         float x = unpack_unorm16(v & 0xffff, MaxInstanceScale);
         float y = unpack_unorm16(v >> 16, MaxInstanceScale);
         return vec2(x, y);
-    }
-
-    u16 pack_rotation(float rot)
-    {
-        rot = std::fmod(std::fabs(rot), CONSTANT_TAU);
-        u16 x = (u16)((rot / CONSTANT_TAU) * float(0xFFFF));
-        return x;
-    }
-
-    float unpack_rotation(u16 rot)
-    {
-        float x = ((float) rot / float(0xFFFF)) * CONSTANT_TAU;
-        return x;
     }
 
 } // namespace
