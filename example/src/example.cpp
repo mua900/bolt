@@ -172,6 +172,7 @@ bool initialize(void *userdata, Application *app)
 		mesh_data.indices.add_array(indices, 3);
 
 		mesh = app->render.make_mesh(mesh_data);
+		log_info("%d", mesh);
 	}
 
 	GPUTexture& gpu_tex = app->render.get_texture(texture);
@@ -198,7 +199,7 @@ bool initialize(void *userdata, Application *app)
 	bolt::add_point_light(app->render, light);
 	bolt::add_point_light(app->render, light2);
 
-	app->render.get_draw_group(id_solid).mesh = mesh;
+	app->render.get_draw_group(id_solid).mesh = MeshArrow;//mesh;
 
 	app->render.ambient_light = {
 		0.8,0.8,0.8,1
@@ -291,7 +292,7 @@ void draw(void *userdata, Application *app)
 		bolt::colorToHex(bolt::Colorf(0.4, 0.4, 0.4)),
 	};
 	bolt::InstanceData solid2 = bolt::InstanceData{
-		300, 300, 0, state->rot,
+		-300, 300, 0, state->rot,
 		pack_scale(bolt::vec2(256, 256)),
 		bolt::colorToHex(bolt::Colorf(0.8, 0.4, 0.6))
 	};

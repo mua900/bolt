@@ -28,9 +28,9 @@ namespace bolt
     void draw_mesh(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass, int instance_buffer, int instance_size);
     void draw_quads_texture(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass);
 
-    // failure if the size of the arrays don't match what's expected
-    void generate_quad_mesh(MeshInstanceData& data, MeshReference* mesh);
-    void generate_circle_mesh(MeshInstanceData& data, MeshReference* mesh);
+    void generate_quad_mesh(MeshInstanceData *data, MeshReference* mesh);
+    void generate_circle_mesh(MeshInstanceData *data, MeshReference* mesh);
+    void generate_arrow_mesh(MeshInstanceData *data, MeshReference *reference);
 
     bool copy_frame_instance_data(RenderContext& render);
     void upload_frame_instance_data(RenderContext& render);
@@ -1263,25 +1263,30 @@ namespace bolt
 
     bool RenderContext::upload_common_mesh_data()
     {
-        mesh_ref.ensure_size(2);
+        mesh_ref.ensure_size(MeshCount);
 
         MeshInstanceData quad_mesh = {};
         MeshInstanceData circle_mesh = {};
+        MeshInstanceData arrow_mesh = {};
 
         MeshReference mesh[MeshCount] = {};
 
-        generate_quad_mesh(quad_mesh, &mesh[MeshQuad]);
-        generate_circle_mesh(circle_mesh, &mesh[MeshCircle]);
+        generate_quad_mesh(&quad_mesh, &mesh[MeshQuad]);
+        generate_circle_mesh(&circle_mesh, &mesh[MeshCircle]);
+        generate_arrow_mesh(&arrow_mesh, &mesh[MeshArrow]);
 
         size_t offset = 0;
         size_t vertex_offset = 0;
         size_t index_offset = 0;
         u8 *memory = (u8*) SDL_MapGPUTransferBuffer(device, instance_transfer_buffer.buffer, false);
 
-        MeshInstanceData* mesh_data[MeshCount] = {
+        MeshInstanceData* mesh_data[] = {
             &quad_mesh,
-            &circle_mesh
+            &circle_mesh,
+            &arrow_mesh
         };
+
+        static_assert(ARRAY_SIZE(mesh_data) == MeshCount);
 
         for (int i = 0; i < MeshCount; i++)
         {
@@ -2555,36 +2560,36 @@ namespace bolt
     }
 
     // unit quad
-    void generate_quad_mesh(MeshInstanceData& data, MeshReference *reference)
+    void generate_quad_mesh(MeshInstanceData *data, MeshReference *reference)
     {
-        data.vertices = DArray<VertexInstance> (4, true);
-        data.indices = DArray<u16> (6, true);
+        data->vertices = DArray<VertexInstance> (4, true);
+        data->indices = DArray<u16> (6, true);
 
-        data.vertices[0] = VertexInstance(-0.5, -0.5, 0, 1);
-        data.vertices[1] = VertexInstance(0.5, -0.5, 1, 1);
-        data.vertices[2] = VertexInstance(-0.5, 0.5, 0, 0);
-        data.vertices[3] = VertexInstance(0.5, 0.5, 1, 0);
+        data->vertices[0] = VertexInstance(-0.5, -0.5, 0, 1);
+        data->vertices[1] = VertexInstance(0.5, -0.5, 1, 1);
+        data->vertices[2] = VertexInstance(-0.5, 0.5, 0, 0);
+        data->vertices[3] = VertexInstance(0.5, 0.5, 1, 0);
 
-        data.indices[0] = 0;
-        data.indices[1] = 1;
-        data.indices[2] = 3;
-        data.indices[3] = 0;
-        data.indices[4] = 3;
-        data.indices[5] = 2;
+        data->indices[0] = 0;
+        data->indices[1] = 1;
+        data->indices[2] = 3;
+        data->indices[3] = 0;
+        data->indices[4] = 3;
+        data->indices[5] = 2;
 
-        reference->vertex_count = data.vertices.size();
-        reference->index_count = data.indices.size();
+        reference->vertex_count = data->vertices.size();
+        reference->index_count = data->indices.size();
     }
 
     // circle with a unit diameter
     constexpr int N_CIRCLE_VERTICES = 32;
-    void generate_circle_mesh(MeshInstanceData& data, MeshReference *reference)
+    void generate_circle_mesh(MeshInstanceData *data, MeshReference *reference)
     {
-        data.vertices = DArray<VertexInstance> (N_CIRCLE_VERTICES + 1, true);
-        data.indices = DArray<u16> (N_CIRCLE_VERTICES * 3, true);
+        data->vertices = DArray<VertexInstance> (N_CIRCLE_VERTICES + 1, true);
+        data->indices = DArray<u16> (N_CIRCLE_VERTICES * 3, true);
 
         VertexInstance center = VertexInstance (0, 0, 0.5, 0.5);
-        data.vertices[0] = center;
+        data->vertices[0] = center;
 
         // the angle between vertices and it's sin and cos
         const float angle = CONSTANT_TAU / float(N_CIRCLE_VERTICES);
@@ -2599,7 +2604,7 @@ namespace bolt
             float py = center.y + ycomp * 0.5;
             float u = (xcomp + 1.0f) * 0.5f;
             float v = (ycomp + 1.0f) * 0.5f;
-            data.vertices[i] = VertexInstance(px, py, u, v);
+            data->vertices[i] = VertexInstance(px, py, u, v);
 
             // rotate the vector
             float n_xcomp = xcomp * c - ycomp * s;
@@ -2610,17 +2615,46 @@ namespace bolt
 
         for (int i = 0; i < N_CIRCLE_VERTICES - 1; i++)
         {
-            data.indices[i * 3 + 0] = 0;
-            data.indices[i * 3 + 1] = i + 1;
-            data.indices[i * 3 + 2] = i + 2;
+            data->indices[i * 3 + 0] = 0;
+            data->indices[i * 3 + 1] = i + 1;
+            data->indices[i * 3 + 2] = i + 2;
         }
 
-        data.indices[(N_CIRCLE_VERTICES - 1) * 3 + 0] = 0;
-        data.indices[(N_CIRCLE_VERTICES - 1) * 3 + 1] = N_CIRCLE_VERTICES;
-        data.indices[(N_CIRCLE_VERTICES - 1) * 3 + 2] = 1;
+        data->indices[(N_CIRCLE_VERTICES - 1) * 3 + 0] = 0;
+        data->indices[(N_CIRCLE_VERTICES - 1) * 3 + 1] = N_CIRCLE_VERTICES;
+        data->indices[(N_CIRCLE_VERTICES - 1) * 3 + 2] = 1;
 
-        reference->vertex_count = data.vertices.size();
-        reference->index_count = data.indices.size();
+        reference->vertex_count = data->vertices.size();
+        reference->index_count = data->indices.size();
+    }
+
+    void generate_arrow_mesh(MeshInstanceData *data, MeshReference *reference)
+    {
+        data->vertices = DArray<VertexInstance> (7);
+        data->indices = DArray<u16> (9);
+
+        data->vertices.add(VertexInstance(0,1, 0, 0));
+        data->vertices.add(VertexInstance(-0.5, 0.8, 0, 0));
+        data->vertices.add(VertexInstance(0.5, 0.8, 0, 0));
+        data->vertices.add(VertexInstance(-0.25, 0.8, 0, 0));
+        data->vertices.add(VertexInstance(0.25, 0.8, 0, 0));
+        data->vertices.add(VertexInstance(-0.25, 0, 0, 0));
+        data->vertices.add(VertexInstance(0.25, 0, 0, 0));
+
+        data->indices.add(0);
+        data->indices.add(1);
+        data->indices.add(2);
+
+        data->indices.add(3);
+        data->indices.add(5);
+        data->indices.add(4);
+
+        data->indices.add(4);
+        data->indices.add(5);
+        data->indices.add(6);
+
+        reference->vertex_count = data->vertices.size();
+        reference->index_count = data->indices.size();
     }
 
     u16 pack_unorm16(float x, float range)

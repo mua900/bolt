@@ -197,6 +197,7 @@ namespace bolt
     {
         MeshQuad = 0,
         MeshCircle,
+        MeshArrow,
         MeshCount,
     };
 
