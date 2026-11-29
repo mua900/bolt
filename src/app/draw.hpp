@@ -31,6 +31,7 @@ namespace bolt
         SampleCount sample_count = SampleCount1;  // @todo dynamically changing msaa
         bool doLights = false;
         bool doShadows = false; // @todo not implemented
+        bool low_power = true;  // prefer the low power gpu on devices with multiple gpus, you can also call SDL_SetHint(SDL_HINT_RENDER_GPU_LOW_POWER, "1") before calling Application.initialize() to achive the same result
         bool gpuDebug = false;
     };
 

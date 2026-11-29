@@ -172,7 +172,6 @@ bool initialize(void *userdata, Application *app)
 		mesh_data.indices.add_array(indices, 3);
 
 		mesh = app->render.make_mesh(mesh_data);
-		log_info("%d", mesh);
 	}
 
 	GPUTexture& gpu_tex = app->render.get_texture(texture);
@@ -446,6 +445,7 @@ int main()
 	conf.render.gpuDebug = true;
 	conf.render.doLights = true;
 	conf.render.sample_count = SampleCount4;
+	conf.render.low_power = true;
 
 	if (!app.initialize(conf))
 	{

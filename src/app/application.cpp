@@ -79,6 +79,11 @@ namespace bolt
 
         target_fps = conf.target_fps;
 
+        if (conf.render.low_power)
+        {
+            SDL_SetHint(SDL_HINT_RENDER_GPU_LOW_POWER, "1");
+        }
+
         // window
         {
             SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE |
