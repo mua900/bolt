@@ -448,6 +448,8 @@ int main(int argc, char **argv)
 	conf.render.sample_count = SampleCount4;
 	conf.render.low_power = true;
 
+	Camera non_existent = app.cameras.get(1000);
+
 	if (!app.initialize(conf))
 	{
 		return 1;

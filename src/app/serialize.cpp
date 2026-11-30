@@ -1,6 +1,6 @@
 #include "serialize.hpp"
 
-#include "util/file_util.hpp"
+#include "util/io_util.hpp"
 
 namespace bolt {
 
@@ -38,15 +38,13 @@ namespace bolt {
             builder.append_char('\n');
         }
 
-        size_t written = write_to_file(outputName, builder, "w");
-
-        return written == builder.cursor;
+        return save_to_file(outputName, &builder);
     }
 
     bool readback_text(const char* fileName, SerializeState* state)
     {
         BinaryData data;
-        if (!load_file(fileName, data))
+        if (!load_file(fileName, &data))
         {
             return false;
         }

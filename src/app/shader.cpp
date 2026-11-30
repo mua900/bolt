@@ -1,5 +1,5 @@
 #include "shader.hpp"
-#include "util/file_util.hpp"
+#include "util/io_util.hpp"
 
 #include <bundle/bundle_shaders.h>
 
@@ -16,7 +16,7 @@ namespace bolt {
         SDL_GPUShaderStage shaderStage = SDL_GPUShaderStage(shader.stage);
 
         BinaryData code = {};
-        if (!load_file(path, code)) {
+        if (!load_file(path, &code)) {
             log_error("Could not load shader %s", path);
             return SHADER_LOAD_FAIL;
         }

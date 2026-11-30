@@ -21,12 +21,12 @@ add_library(bolt ${LINK_TYPE}
 	src/util/value.hpp
 	src/util/log.hpp
 	src/util/log.cpp
+	src/util/io_util.hpp
+	src/util/io_util.cpp
 	src/util/string_util.hpp
 	src/util/string_util.cpp
 	src/util/math_util.hpp
 	src/util/math_util.cpp
-	src/util/file_util.hpp
-	src/util/file_util.cpp
 	src/util/rng.hpp
 	src/util/rng.cpp
 
@@ -106,46 +106,45 @@ set_target_properties(
 option(BUILD_EXAMPLE_PROGRAMS "Build the example programs" OFF)
 
 if (BUILD_EXAMPLE_PROGRAMS)
-	# For multi-config generators (Visual Studio, Xcode)
-	foreach(CONFIG ${CMAKE_CONFIGURATION_TYPES})
-	    string(TOUPPER ${CONFIG} CONFIG_UPPER)
-
-	    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${CONFIG_UPPER} ${CMAKE_BINARY_DIR}/bin/${CONFIG})
-	    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_${CONFIG_UPPER} ${CMAKE_BINARY_DIR}/lib/${CONFIG})
-	    # set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_${CONFIG_UPPER} ${CMAKE_BINARY_DIR}/lib/${CONFIG})
-	endforeach()
-
-	add_executable(
-		example
-		example/src/example.cpp
-	)
-
-	add_executable(
-		example_editor
-		example/src/example_editor.cpp
-	)
-
-	add_executable(
-		example_util
-		example/src/example_util.cpp
-	)
-
 	if (ANDROID)
 		add_library(main SHARED
 			example/src/example.cpp
 		)
 		target_include_directories(main PRIVATE src)
 		target_link_libraries(main PRIVATE bolt)
+	else()
+		# For multi-config generators (Visual Studio, Xcode)
+		foreach(CONFIG ${CMAKE_CONFIGURATION_TYPES})
+		    string(TOUPPER ${CONFIG} CONFIG_UPPER)
+
+		    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${CONFIG_UPPER} ${CMAKE_BINARY_DIR}/bin/${CONFIG})
+		    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_${CONFIG_UPPER} ${CMAKE_BINARY_DIR}/lib/${CONFIG})
+		    # set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_${CONFIG_UPPER} ${CMAKE_BINARY_DIR}/lib/${CONFIG})
+		endforeach()
+
+		add_executable(
+			example
+			example/src/example.cpp
+		)
+
+		add_executable(
+			example_editor
+			example/src/example_editor.cpp
+		)
+
+		add_executable(
+			example_util
+			example/src/example_util.cpp
+		)
+
+		target_include_directories(example PRIVATE src)
+		target_include_directories(example_editor PRIVATE src)
+		target_include_directories(example_util PRIVATE src)
+		target_link_libraries(example PUBLIC bolt)
+		target_link_libraries(example_editor PUBLIC bolt)
+		target_link_libraries(example_util PUBLIC bolt)
+		set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT example)
 	endif()
-
-	target_include_directories(example PRIVATE src)
-	target_include_directories(example_editor PRIVATE src)
-	target_include_directories(example_util PRIVATE src)
-	target_link_libraries(example PUBLIC bolt)
-	target_link_libraries(example_editor PUBLIC bolt)
-	target_link_libraries(example_util PUBLIC bolt)
-
-	set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT example)
 endif()
 
 target_include_directories(bolt PUBLIC src/)

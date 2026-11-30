@@ -3,7 +3,6 @@
 #include <util/math_util.hpp>
 #include <util/common.hpp>
 #include <util/log.hpp>
-#include <util/file_util.hpp>
 
 #include <SDL3_image/SDL_image.h>  // for IMG_Load
 

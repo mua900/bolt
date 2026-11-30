@@ -1,7 +1,7 @@
 #include "asset.hpp"
 #include "util/log.hpp"
 #include "util/string_util.hpp"
-#include "util/file_util.hpp"
+#include "util/io_util.hpp"
 
 #include <SDL3_image/SDL_image.h>
 
@@ -421,7 +421,7 @@ namespace bolt
         catalog.reset();
 
         // we don't free this because it contains names and paths assets reference
-        bool success = load_file_text(path, catalog.catalog);
+        bool success = load_file_text(path, &catalog.catalog);
         if (!success)
         {
             return false;
