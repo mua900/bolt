@@ -58,13 +58,20 @@ namespace bolt {
 
 	bool Action::read_value(InputState& state, Value& out)
 	{
+		bool okay = true;
 		// currently the if no satisfactory input is found between alternatives, the last one is chosen
-		for (int i = 0; i < num_input; i++)
+		for (int i = 0; okay && (i < num_input); i++)
 		{
 			bool last = (i == num_input - 1);
 
 			switch (input[i].kind)
 			{
+				case InputKindZero:
+				{
+					log_warning("Uninitialized input kind when trying to read input");
+					okay = false;
+					break;
+				}
 				case InputMouseButton:
 				{
 					SDL_MouseButtonFlags flags = (SDL_MouseButtonFlags)input[i].key;

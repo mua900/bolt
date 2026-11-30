@@ -23,7 +23,7 @@ namespace bolt
             return false;
         }
 
-        this->device = device;
+        this->device = sdl_device;
         this->mixer = mix_mixer;
         return true;
     }

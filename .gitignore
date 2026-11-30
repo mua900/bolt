@@ -14,3 +14,9 @@ __pycache__
 
 run_tree/lib
 run_tree/melv
+
+# android project
+android-project/local.properties
+android-project/.gradle/
+android-project/.idea
+android-project/build

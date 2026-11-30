@@ -1,5 +1,6 @@
 #include <app/application.hpp>
 #include <app/animation.hpp>
+#include <SDL3/SDL_main.h>
 
 #include <random>
 #include <time.h>
@@ -423,7 +424,7 @@ void fixedUpdate(void *userdata, Application *app)
 	state->number = dt;
 }
 
-int main()
+int main(int argc, char **argv)
 {
 	bolt::Application app;
 

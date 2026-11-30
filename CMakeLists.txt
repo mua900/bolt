@@ -4,7 +4,15 @@ cmake_minimum_required(VERSION 3.31)
 
 project(bolt VERSION "1.0.0")
 
-add_library(bolt STATIC
+option(BOLT_SHARED "Build as a shared library" OFF)
+
+if (BOLT_SHARED)
+	set(LINK_TYPE SHARED)
+else()
+	set(LINK_TYPE STATIC)
+endif()
+
+add_library(bolt ${LINK_TYPE}
 	src/util/common.hpp
 	src/util/common.cpp
 	src/util/template.hpp
@@ -121,6 +129,14 @@ if (BUILD_EXAMPLE_PROGRAMS)
 		example_util
 		example/src/example_util.cpp
 	)
+
+	if (ANDROID)
+		add_library(main SHARED
+			example/src/example.cpp
+		)
+		target_include_directories(main PRIVATE src)
+		target_link_libraries(main PRIVATE bolt)
+	endif()
 
 	target_include_directories(example PRIVATE src)
 	target_include_directories(example_editor PRIVATE src)
