@@ -265,8 +265,8 @@ namespace bolt
         }
         StringReference get_reference(String s) const {
             s64 offset = std::ptrdiff_t(s.data - buffer);
-            if (offset > 100000 || offset < 0) {
-                panic("Probably wrong pointers");
+            if (offset + s.size > cursor || offset < 0) {
+                panic("Wrong pointers on StringReference");
             }
             return StringReference{ offset, s.size };
         }

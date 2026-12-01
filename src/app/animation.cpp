@@ -8,19 +8,22 @@ namespace bolt {
         elapsed += delta;
         if (elapsed >= total)
         {
-            if (flags & AnimationLoop)
+            elapsed = std::fmodf(elapsed, total);
+            current_frame = 0;
+            if (!(flags & AnimationLoop))
             {
-                elapsed = 0;
-                current_frame = 0;
+                int result = flags & ~AnimationIsPlaying;
+                flags = (AnimationFlags) result;
             }
         }
 
-        current_frame = float(num_frames) * (elapsed / total);
+        if (total > 0) current_frame = float(num_frames) * (elapsed / total);
     }
 
     InstanceData SpriteAnimation::get_frame(vec3 position, float rotation, vec2 scale)
     {
         InstanceData data = {};
+        if (!(flags & AnimationIsPlaying)) return data;
         data.x = position.x;
         data.y = position.y;
         data.z = position.z;

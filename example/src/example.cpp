@@ -182,7 +182,7 @@ bool initialize(void *userdata, Application *app)
 							atlas,
 							4,
 							0.2,
-							AnimationFlags::AnimationLoop
+							AnimationFlags::AnimationIsPlaying | AnimationFlags::AnimationLoop
 							);
 
 	PointLight light = {
@@ -447,8 +447,6 @@ int main(int argc, char **argv)
 	conf.render.doLights = true;
 	conf.render.sample_count = SampleCount4;
 	conf.render.low_power = true;
-
-	Camera non_existent = app.cameras.get(1000);
 
 	if (!app.initialize(conf))
 	{

@@ -7,8 +7,12 @@ namespace bolt {
 
 	enum AnimationFlags {
 		AnimationZero = 0,
-		AnimationLoop = BIT(0),
+		AnimationIsPlaying = BIT(0),
+		AnimationLoop = BIT(1),
 	};
+
+	inline AnimationFlags operator |(AnimationFlags a, AnimationFlags b) { return (AnimationFlags)((int)a | (int)b); }
+	inline AnimationFlags operator &(AnimationFlags a, AnimationFlags b) { return (AnimationFlags)((int)a & (int)b); }
 
 	struct SpriteAnimation
 	{
@@ -26,6 +30,8 @@ namespace bolt {
 		{
 			return num_frames * frame_duration;
 		}
+
+		bool is_playing() const { return flags & AnimationIsPlaying; }
 
 		void step(float delta);
 		InstanceData get_frame(vec3 position, float rotation, vec2 scale);
