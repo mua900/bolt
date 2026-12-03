@@ -174,6 +174,8 @@ namespace bolt
         void set_event_active(int event_index, double timeout_seconds);
         void set_event_deactive(int event_index);
 
+        UiState* get_active_ui();
+
         bool is_minimized() const;
         bool is_maximized() const;
         bool is_fullscreen() const;
@@ -183,8 +185,6 @@ namespace bolt
 
     	bool load_assets();
         bool reload_assets(); // @todo not implemented
-
-        UiState* get_active_ui();
 
     	void user_update();
 

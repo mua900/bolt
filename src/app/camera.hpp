@@ -21,6 +21,8 @@ namespace bolt
     // get a camera with identity transform
     Camera init_camera();
 
+    vec2 get_screen_to_world(vec2 p, Camera cam, vec2 render_size);
+    
 } // namespace
 
 #endif // CAMERA_HPP

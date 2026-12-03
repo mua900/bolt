@@ -261,6 +261,9 @@ namespace bolt
         vec2 sourceScale = {};
     };
 
+    Draw make_draw_info(vec3 pos, vec2 scale);
+    Draw make_draw_info(vec3 pos, vec2 scale, Colorf color);
+
     enum VertexInputType
     {
         InputVertex,      // Vertex

@@ -926,6 +926,12 @@ namespace bolt
             return;
         }
 
+        UiState *ui = get_active_ui();
+        if (ui)
+        {
+            draw_ui_state(&render, ui);
+        }
+
     	if (user.draw)
     	{
     		user.draw(user.userdata, this);

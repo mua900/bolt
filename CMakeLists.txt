@@ -137,12 +137,21 @@ if (BUILD_EXAMPLE_PROGRAMS)
 			example/src/example_util.cpp
 		)
 
+		add_executable(
+			example_ui
+			example/src/example_ui.cpp
+		)
+
 		target_include_directories(example PRIVATE src)
 		target_include_directories(example_editor PRIVATE src)
 		target_include_directories(example_util PRIVATE src)
+		target_include_directories(example_ui PRIVATE src)
+		
 		target_link_libraries(example PUBLIC bolt)
 		target_link_libraries(example_editor PUBLIC bolt)
 		target_link_libraries(example_util PUBLIC bolt)
+		target_link_libraries(example_ui PUBLIC bolt)
+
 		set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT example)
 	endif()
 endif()

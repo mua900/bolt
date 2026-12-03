@@ -66,7 +66,12 @@ namespace bolt
         bolt::Color background = {};
 
         TextButton() {}
-        TextButton(Text p_text, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back, bool visible = true) : info(visible), text(p_text), position(pos), scale(sca), background(back) {}
+        TextButton(Text p_text, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back, bool visible = true)
+            : info(visible), text(p_text), position(pos), scale(sca), background(back)
+        {}
+        TextButton(UiElementId p_id, Text p_text, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back, bool visible = true)
+            : id(p_id), info(visible), text(p_text), position(pos), scale(sca), background(back)
+        {}
     };
 
     struct ImageButton {
@@ -761,24 +766,34 @@ namespace bolt
         Panel* get_panel(UiElementId id);
         DiscreteSlider* get_discrete_slider(UiElementId id);
 
+        TextEditor* get_editor_on_position(bolt::vec2 v);
+        Text_Field* get_text_field_on_position(bolt::vec2 v);
+        Drop_Down_List* get_drop_down_on_position(bolt::vec2 v);
+        TextButton* get_button_on_position(bolt::vec2 v);
+        ImageButton* get_image_button_on_position(bolt::vec2 v);
+        Label* get_label_on_position(bolt::vec2 v);
+        ValuePanel* get_value_panel_on_position(bolt::vec2 v);
+        Panel* get_panel_on_position(bolt::vec2 v);
+        DiscreteSlider* get_discrete_slider_on_position(bolt::vec2 v);
+
         ~UiState();
     };
 
     void set_text_editor_cursor(MouseState *mouse, bolt::Rectangle text_area, bolt::Direction dir);
-    void draw_ui_state(RenderContext& render, UiState& state);
+    void draw_ui_state(RenderContext* render, UiState* state);
 
-    void render_text_button(RenderContext& render, const TextButton& button);
-    void render_image_button(RenderContext& render, const ImageButton& button);
-    void render_label(RenderContext& render, const Label& label);
-    void render_rectangle_outline(RenderContext& render, Rectangle rect, Color color, bool center);
-    void render_discrete_slider(RenderContext& render, const DiscreteSlider& slider);
-    void render_slider(RenderContext& render, Rectangle area, vec2 knob_scale, float value, Color slider_color, Color knob_color, const Text& text);
-    void render_panel(RenderContext& render, const Panel& panel);
-    void render_value_panel(RenderContext& render, const UiState& ui, const ValuePanel& panel);
-    void render_button_group(RenderContext& render, const ButtonGroup& group);
-    void render_text_editor(RenderContext& render, TextEditor& editor);
-    void render_text_field(RenderContext& render, Text_Field& text_field);
-    void render_dropdown(RenderContext& render, const Drop_Down_List& list);
+    void render_text_button(RenderContext* render, const TextButton& button);
+    void render_image_button(RenderContext* render, const ImageButton& button);
+    void render_label(RenderContext* render, const Label& label);
+    void render_rectangle_outline(RenderContext* render, Rectangle rect, Color color, bool center);
+    void render_discrete_slider(RenderContext* render, const DiscreteSlider& slider);
+    void render_slider(RenderContext* render, Rectangle area, vec2 knob_scale, float value, Color slider_color, Color knob_color, const Text& text);
+    void render_panel(RenderContext* render, const Panel& panel);
+    void render_value_panel(RenderContext* render, const UiState* ui, const ValuePanel& panel);
+    void render_button_group(RenderContext* render, const ButtonGroup& group);
+    void render_text_editor(RenderContext* render, TextEditor& editor);
+    void render_text_field(RenderContext* render, Text_Field& text_field);
+    void render_dropdown(RenderContext* render, const Drop_Down_List& list);
 
 } // namespace
 

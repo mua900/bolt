@@ -1,4 +1,5 @@
 #include "ui.hpp"
+#include "draw_util.hpp"
 #include "util/log.hpp"
 
 namespace bolt
@@ -754,6 +755,19 @@ namespace bolt
         return nullptr;
     }
 
+    TextButton* UiState::get_button_on_position(bolt::vec2 v)
+    {
+        for (auto& b : button)
+        {
+            if (Rectangle(b.position, b.scale).contains_centered(v))
+            {
+                return &b;
+            }
+        }
+
+        return NULL;
+    }
+
     bolt::Rectangle Panel::get_title_area() const
     {
         return bolt::Rectangle(area.x, area.y - (area.h + title_height) / 2, area.w, title_height);
@@ -936,14 +950,14 @@ namespace bolt
         return element_scale + extraButtonSpace;
     }
 
-    void draw_ui_state(RenderContext& render, UiState& state)
+    void draw_ui_state(RenderContext* render, UiState* state)
     {
-        for (TextEditor& editor : state.editor)
+        for (TextEditor& editor : state->editor)
         {
             render_text_editor(render, editor);
         }
 
-        for (Text_Field& field : state.text_field)
+        for (Text_Field& field : state->text_field)
         {
             if (field.info.visible)
             {
@@ -951,12 +965,12 @@ namespace bolt
             }
         }
 
-        for (const Drop_Down_List& list : state.drop_down)
+        for (const Drop_Down_List& list : state->drop_down)
         {
             render_dropdown(render, list);
         }
 
-        for (const TextButton& button : state.button)
+        for (const TextButton& button : state->button)
         {
             if (button.info.visible)
             {
@@ -964,7 +978,7 @@ namespace bolt
             }
         }
 
-        for (const ImageButton& button : state.image_button)
+        for (const ImageButton& button : state->image_button)
         {
             if (button.info.visible)
             {
@@ -972,27 +986,27 @@ namespace bolt
             }
         }
 
-        for (const Label& label : state.label)
+        for (const Label& label : state->label)
         {
             render_label(render, label);
         }
 
-        for (const DiscreteSlider& slider : state.discrete_slider)
+        for (const DiscreteSlider& slider : state->discrete_slider)
         {
             render_discrete_slider(render, slider);
         }
 
-        for (const Panel& panel : state.panel)
+        for (const Panel& panel : state->panel)
         {
             render_panel(render, panel);
         }
 
-        for (const ValuePanel& panel : state.value_panel)
+        for (const ValuePanel& panel : state->value_panel)
         {
             render_value_panel(render, state, panel);
         }
 
-        for (const ButtonGroup& group : state.button_group)
+        for (const ButtonGroup& group : state->button_group)
         {
             if (group.info.visible)
             {
@@ -1000,29 +1014,34 @@ namespace bolt
             }
         }
 
-        GPUTexture tex = render.get_texture(state.hoverText.text.texture);
+        GPUTexture tex = render->get_texture(state->hoverText.text.texture);
     	float hoverWidth = tex.width;
     	float hoverHeight = tex.height;
         // @todo
     }
 
-    void render_rectangle_outline(RenderContext& render, bolt::Rectangle rect, bolt::Color color, bool center)
+    void render_rectangle_outline(RenderContext* render, bolt::Rectangle rect, bolt::Color color, bool center)
     {
     }
 
-    void render_text_button(RenderContext& render, const TextButton& button)
+    void render_text_button(RenderContext* render, const TextButton& button)
+    {
+        if (!button.text.draw_id.is_valid()) return;
+        Draw info = bolt::make_draw_info(button.position.v3(0), button.scale);
+
+        draw_quad(render, button.position, button.scale, 0, button.background);
+        draw(*render, info, button.text.draw_id);
+    }
+
+    void render_image_button(RenderContext* render, const ImageButton& button)
     {
     }
 
-    void render_image_button(RenderContext& render, const ImageButton& button)
+    void render_label(RenderContext* render, const Label& label)
     {
     }
 
-    void render_label(RenderContext& render, const Label& label)
-    {
-    }
-
-    void render_discrete_slider(RenderContext& render, const DiscreteSlider& slider)
+    void render_discrete_slider(RenderContext* render, const DiscreteSlider& slider)
     {
     /*
         bolt::vec2 start = slider.get_start();
@@ -1051,7 +1070,7 @@ namespace bolt
     */
     }
 
-    void render_slider(RenderContext& render, bolt::Rectangle area, bolt::vec2 knob_scale, float value, bolt::Color slider_color, bolt::Color knob_color, const Text& text)
+    void render_slider(RenderContext* render, bolt::Rectangle area, bolt::vec2 knob_scale, float value, bolt::Color slider_color, bolt::Color knob_color, const Text& text)
     {
     /*
         float slider_knob_width = area.w * knob_scale.x;
@@ -1077,7 +1096,7 @@ namespace bolt
     */
     }
 
-    void render_panel(RenderContext& render, const Panel& panel)
+    void render_panel(RenderContext* render, const Panel& panel)
     {
     /*
         render_rectangle(panel.get_title_area(), panel.title_bar_color);
@@ -1099,7 +1118,7 @@ namespace bolt
     */
     }
 
-    void render_value_panel(RenderContext& render, const UiState& ui, const ValuePanel& panel)
+    void render_value_panel(RenderContext* render, const UiState* ui, const ValuePanel& panel)
     {
     /*
         auto& tab = panel.tabs.get_ref(panel.activeTab);
@@ -1173,7 +1192,7 @@ namespace bolt
     */
     }
 
-    void render_button_group(RenderContext& render, const ButtonGroup& group)
+    void render_button_group(RenderContext* render, const ButtonGroup& group)
     {
     /*
         render_rectangle(bolt::Rectangle(group.position, group.scale), group.background);
@@ -1190,7 +1209,7 @@ namespace bolt
     */
     }
 
-    void render_text_editor(RenderContext& render, TextEditor& editor)
+    void render_text_editor(RenderContext* render, TextEditor& editor)
     {
     /*
         bolt::Rectangle text_area = editor.field.m_area;
@@ -1210,7 +1229,7 @@ namespace bolt
     */
     }
 
-    void render_text_field(RenderContext& render, Text_Field& text_field)
+    void render_text_field(RenderContext* render, Text_Field& text_field)
     {
     /*
         bolt::Rectangle area = text_field.m_area;
@@ -1298,7 +1317,7 @@ namespace bolt
     */
     }
 
-    void render_dropdown(RenderContext& render, const Drop_Down_List& list)
+    void render_dropdown(RenderContext* render, const Drop_Down_List& list)
     {
     /*
         SDL_SetRenderDrawColor(render.renderer, COLOR_ARG(list.title_color));

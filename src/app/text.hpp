@@ -28,6 +28,7 @@ namespace bolt
     struct Text {
         Texture texture = {};
         String string = {};
+        DrawId draw_id = {};
         bolt::Color color = {};
 
         Text() {}
@@ -44,6 +45,8 @@ namespace bolt
 
             color = {};
         }
+
+        bool make_draw_group(RenderContext *render);
     };
 
     struct Icon {

@@ -2662,6 +2662,30 @@ namespace bolt
         reference->index_count = data->indices.size();
     }
 
+    Draw make_draw_info(vec3 pos, vec2 scale)
+    {
+        return Draw(
+            pos,
+            0,
+            scale,
+            Colorf(1,1,1,1),
+            vec2(0,0),
+            vec2(1,1)
+        );
+    }
+
+    Draw make_draw_info(vec3 pos, vec2 scale, Colorf color)
+    {
+        return Draw(
+            pos,
+            0,
+            scale,
+            color,
+            vec2(0,0),
+            vec2(1,1)
+        );
+    }
+
     u16 pack_unorm16(float x, float range)
     {
         x = bolt::clamp(0, range, x);

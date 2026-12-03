@@ -3,6 +3,14 @@
 namespace bolt
 {
 
+	bool Text::make_draw_group(RenderContext *render)
+	{
+		if (!texture.is_valid()) return false;
+		draw_id = render->make_draw_group(render->graphics_instance_texture, texture, 1);
+		if (!draw_id.is_valid()) return false;
+		return true;
+	}
+
 	bool update_text(RenderContext* render, Text& text, String new_string, Font font)
 	{
 		if (string_compare(text.string, new_string))

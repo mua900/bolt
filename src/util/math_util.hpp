@@ -46,11 +46,17 @@ namespace bolt {
         AXIS_W,
     };
 
+    struct vec3;
+    struct vec4;
+
     struct vec2 {
         float x = 0, y = 0;
         vec2() {}
         vec2(float p_x, float p_y) : x(p_x), y(p_y) {}
         explicit vec2(float p) : x(p), y(p) {}
+
+        vec3 v3(float z) const;
+        vec4 v4(float z, float w) const;
 
         vec2 normalized() const
         {
@@ -269,6 +275,11 @@ namespace bolt {
         float y = 0;
         float z = 0;
         float w = 0;
+
+        vec3 xyz() const { return vec3(x,y,z); }
+
+        vec4() {}
+        vec4(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
     };
 
     // row major
@@ -318,6 +329,9 @@ namespace bolt {
     // get barycentric coordinates of the point p in the triangle with vertices v0, v1, v2
     // just applies the barycentric formula so if results can come out negative if the point p is outside the triangle
     vec3 get_barycentric_coordinates(vec2 p, vec2 v0, vec2 v1, vec2 v2);
+
+    inline vec3 vec2::v3(float z) const { return vec3(x, y, z); }
+    inline vec4 vec2::v4(float z, float w) const { return vec4(x,y,z,w); }
 
     // @todo quaternions
 
