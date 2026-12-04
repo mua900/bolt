@@ -37,6 +37,33 @@ namespace bolt
         draw(*render, info, draw_util.circles);
     }
 
+    void draw_line(RenderContext *render, vec2 start, vec2 end, float width, Colorf color)
+    {
+        vec2 diff = end - start;
+        if (diff.x == 0 && diff.y == 0) return;
+        float angle = std::atan2(diff.y, diff.x);
+        Draw info = {
+            vec3(start.x, start.y, 0),
+            angle,
+            vec2(width, diff.magnitude()),
+            color
+        };
+
+        draw(*render, info, draw_util.quads);
+    }
+
+    void draw_line_angle(RenderContext *render, vec2 start, float angle, float length, float width, Colorf color)
+    {
+        Draw info = {
+            vec3(start.x, start.y, 0),
+            angle,
+            vec2(width, length),
+            color
+        };
+
+        draw(*render, info, draw_util.quads);
+    }
+
     void draw_arrow(RenderContext *render, bolt::vec2 start, bolt::vec2 end, float width, Colorf color)
     {
         vec2 diff = end - start;
@@ -62,6 +89,14 @@ namespace bolt
         };
 
         draw(*render, info, draw_util.arrows);
+    }
+
+    void draw_rectangle_outline(RenderContext* render, Rectangle rect, float width, Colorf color)
+    {
+        draw_line_angle(render, vec2(rect.x - rect.w / 2, rect.y - rect.h / 2), 0, rect.w, width, color);
+        draw_line_angle(render, vec2(rect.x - rect.w / 2, rect.y + rect.h / 2), 0, rect.w, width, color);
+        draw_line_angle(render, vec2(rect.x - rect.w / 2, rect.y - rect.h / 2), CONSTANT_HALF_PI, rect.h, width, color);
+        draw_line_angle(render, vec2(rect.x + rect.w / 2, rect.y - rect.h / 2), CONSTANT_HALF_PI, rect.h, width, color);
     }
 
 } // namespace

@@ -2041,9 +2041,15 @@ namespace bolt
         handle = TEXTURE_INVALID;
     }
 
-    GPUTexture& RenderContext::get_texture(Texture handle)
+    GPUTexture& RenderContext::get_texture(Texture handle) const
     {
         return textures.get(handle.index);
+    }
+
+    vec2 RenderContext::get_texture_size(Texture handle) const
+    {
+        GPUTexture& tex = get_texture(handle);
+        return vec2(tex.width, tex.height);
     }
 
     DrawId RenderContext::make_instance_draw_group(MeshId mesh, int init_size)
@@ -2064,6 +2070,12 @@ namespace bolt
     DrawId RenderContext::make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size)
     {
         return make_draw_group_mesh(mesh, graphics_instance_texture_swapchain, texture, init_size);
+    }
+
+    void RenderContext::set_draw_group_texture(DrawId id, Texture texture)
+    {
+        DrawGroup& group = get_draw_group(id);
+        group.texture = texture;
     }
 
     DrawId RenderContext::make_draw_group(GraphicsPipelineId id, Texture texture, int size)
@@ -2235,7 +2247,7 @@ namespace bolt
         render.instanceData.mark_full();
     }
 
-    void draw(RenderContext& render, Draw& d, DrawId groupId)
+    void draw(RenderContext& render, Draw d, DrawId groupId)
     {
         InstanceData data = get_instance_data(d);
         queue_draw_group(render, data, groupId);

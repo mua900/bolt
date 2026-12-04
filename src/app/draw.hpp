@@ -529,7 +529,8 @@ namespace bolt
         bool load_gpu_texture(const char* path, Texture& texture);
         bool upload_gpu_texture(SDL_Surface *surface, Texture texture);
 
-        GPUTexture& get_texture(Texture handle);
+        GPUTexture& get_texture(Texture handle) const;
+        vec2 get_texture_size(Texture handle) const;
 
         bolt::vec2 get_center() const { return render_size / 2; }
 
@@ -555,6 +556,7 @@ namespace bolt
         DrawId make_draw_group(GraphicsPipelineId id, Texture texture, int init_size);
         DrawId make_draw_group_mesh(MeshId mesh, GraphicsPipelineId id, Texture texture, int init_size);
         GraphicsPipelineId make_graphics_pipeline(GraphicsPipelineParameters& params, SDL_GPUShader* vertex, SDL_GPUShader* fragment); // -1 on fail
+        void set_draw_group_texture(DrawId id, Texture texture);
 
         DrawId make_instance_draw_group(MeshId mesh, int init_size);
         DrawId make_texture_draw_group(MeshId mesh, Texture texture, int init_size);
@@ -690,7 +692,7 @@ namespace bolt
     Text create_text(RenderContext& render, String text, Font font, bolt::Color color);
 
     // convenience
-    void draw(RenderContext& render, Draw& d, DrawId groupId);
+    void draw(RenderContext& render, Draw d, DrawId groupId);
 
     InstanceData get_instance_data(Draw& d);
 

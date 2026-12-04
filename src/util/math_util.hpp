@@ -361,7 +361,7 @@ namespace bolt {
         Color() {}
         constexpr Color(unsigned char r, unsigned char g, unsigned char b) : r(r), g(g), b(b), a(0xff) {}
         constexpr Color(unsigned char r, unsigned char g, unsigned char b, unsigned char a) : r(r), g(g), b(b), a(a) {}
-        Color(const Colorf& color);
+        Color(const Colorf& color);  // implicit
     };
 
     struct Colorf {
@@ -372,7 +372,7 @@ namespace bolt {
         Colorf() {}
         Colorf(float r, float g, float b) : r(r), g(g), b(b), a(1.0) {}
         Colorf(float r, float g, float b, float a) : r(r), g(g), b(b), a(a) {}
-        Colorf(const Color& color);
+        Colorf(const Color& color);  // implicit
         explicit Colorf(Colorf col, float nalpha) : r(col.r), g(col.g), b(col.b), a(nalpha) {}
     };
 

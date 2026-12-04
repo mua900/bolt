@@ -52,9 +52,12 @@ namespace bolt
     struct Icon {
         Texture texture = {};
         bolt::Color background = {};
+        DrawId draw_id = {};
 
         Icon () {}
         Icon (Texture tex, bolt::Color bground) : texture(tex), background(bground) {}
+
+        bool make_draw_group(RenderContext *render);
     };
 
     struct IconButton {
@@ -72,6 +75,14 @@ namespace bolt
     };
 
     bool update_text(RenderContext* render, bolt::Text& text, bolt::String new_string, bolt::Font font);
+
+    struct TextureDraw
+    {
+        Texture texture = {};
+        DrawId draw_id = {};
+
+        bool make_draw_id(RenderContext *render);
+    };
 
 } // namespace
 

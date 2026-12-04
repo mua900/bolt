@@ -297,7 +297,7 @@ namespace bolt
 
     bool Text_Field::render_text_field_texture(RenderContext& render, Font font, bolt::Color color, bool wrapped)
     {
-        render.destroy_texture(m_texture);  // old texture
+        render.destroy_texture(m_texture.texture);  // old texture
         m_texture = {};
 
         String str = get_string();
@@ -321,24 +321,21 @@ namespace bolt
         }
 
         Texture handle = {};
-        // @todo
-        // handle =  render.create_texture();
-        SDL_DestroySurface(text_surface);
-
-        if (!handle.is_valid())
+        if (!render.create_texture_from_surface(text_surface, handle))
         {
             return false;
         }
 
-        GPUTexture texture = render.get_texture(handle);
+        GPUTexture &texture = render.get_texture(handle);
         int line_skip = TTF_GetFontLineSkip(font.font);
         int line_count = (wrapped) ? MAX(1, (int)(texture.height / line_skip)) : (1);
 
         calculate_cursor_from_selection(str, font, wrapped);
 
         m_line_count = line_count;
-        m_texture = handle;
         m_font_size = font.size;
+        m_texture.texture = handle;
+        render.set_draw_group_texture(m_texture.draw_id, handle);
 
         return true;
     }
@@ -598,9 +595,9 @@ namespace bolt
         Font font = catalog.get_font(field.fontId);
 
         title_height *= scale.y;
-        if (title_texture.is_valid()) {
-            render.destroy_texture(title_texture);
-            title_texture = render_text(render, name.to_string(), font, title_color);
+        if (title_texture.texture.is_valid()) {
+            render.destroy_texture(title_texture.texture);
+            title_texture.texture = render_text(render, name.to_string(), font, title_color);
         }
 
         field.m_area.x *= scale.x;
@@ -766,6 +763,14 @@ namespace bolt
         }
 
         return NULL;
+    }
+
+    bool ImageButton::make_draw_group(RenderContext *render)
+    {
+        if (!image.is_valid()) return false;
+        draw_id = render->make_draw_group(render->graphics_instance_texture, image, 1);
+        if (!draw_id.is_valid()) return false;
+        return true;
     }
 
     bolt::Rectangle Panel::get_title_area() const
@@ -950,18 +955,18 @@ namespace bolt
         return element_scale + extraButtonSpace;
     }
 
-    void draw_ui_state(RenderContext* render, UiState* state)
+    void draw_ui_state(RenderContext* render, AssetCatalog *catalog, UiState* state, bool doing_text_input)
     {
         for (TextEditor& editor : state->editor)
         {
-            render_text_editor(render, editor);
+            render_text_editor(render, catalog, editor, doing_text_input);
         }
 
         for (Text_Field& field : state->text_field)
         {
             if (field.info.visible)
             {
-                render_text_field(render, field);
+                render_text_field(render, catalog, field, doing_text_input);
             }
         }
 
@@ -1003,7 +1008,7 @@ namespace bolt
 
         for (const ValuePanel& panel : state->value_panel)
         {
-            render_value_panel(render, state, panel);
+            render_value_panel(render, catalog, state, panel, doing_text_input);
         }
 
         for (const ButtonGroup& group : state->button_group)
@@ -1020,14 +1025,10 @@ namespace bolt
         // @todo
     }
 
-    void render_rectangle_outline(RenderContext* render, bolt::Rectangle rect, bolt::Color color, bool center)
-    {
-    }
-
     void render_text_button(RenderContext* render, const TextButton& button)
     {
         if (!button.text.draw_id.is_valid()) return;
-        Draw info = bolt::make_draw_info(button.position.v3(0), button.scale);
+        Draw info = make_draw_info(button.position.v3(0), button.scale);
 
         draw_quad(render, button.position, button.scale, 0, button.background);
         draw(*render, info, button.text.draw_id);
@@ -1035,107 +1036,125 @@ namespace bolt
 
     void render_image_button(RenderContext* render, const ImageButton& button)
     {
+        if (!button.image.is_valid()) return;
+        if (!button.draw_id.is_valid()) return;
+        Draw info = make_draw_info(button.position.v3(0), button.scale);
+
+        draw_quad(render, button.position, button.scale, 0, button.background);
+        draw(*render, info, button.draw_id);
     }
 
     void render_label(RenderContext* render, const Label& label)
     {
+        if (!label.text.draw_id.is_valid()) return;
+        Draw info = make_draw_info(label.position.v3(0), label.scale);
+
+        draw_quad(render, label.position, label.scale, 0, label.background);
+        draw(*render, info, label.text.draw_id);
     }
 
     void render_discrete_slider(RenderContext* render, const DiscreteSlider& slider)
     {
-    /*
         bolt::vec2 start = slider.get_start();
         bolt::vec2 step = slider.get_step();
 
-        bolt::Rectangle area = slider.get_bounds();
-        render_rectangle_outline(area, slider.outlineColor, false);
+        Rectangle area = slider.get_bounds();
+        draw_rectangle_outline(render, area.to_center(), 5, slider.outlineColor);
 
         for (int i = 0; i < slider.element_count; i++)
         {
-            bolt::Rectangle area (start + i * step, slider.element_scale);
+            Rectangle element (start + i * step, slider.element_scale);
             float t = float (i) / slider.element_count;
-            bolt::Colorf color = i <= slider.selected ? bolt::mixColors(slider.startColor, slider.endColor, t) : slider.inactiveColor;
+            Colorf color = i <= slider.selected ? mixColors(slider.startColor, slider.endColor, t) : slider.inactiveColor;
 
-            if (slider.texture.texture)
+            if (slider.texture.is_valid())
             {
-                render_texture_with_tint(render, area, slider.texture, color, true);
+                Draw info = make_draw_info(vec3(element.x, element.y, 0), vec2(element.w, element.h), color);
+                draw(*render, info, slider.draw_id);
             }
             else
             {
-                render_rectangle(area, bolt::Color(color));
+                draw_quad(render, vec2(element.x, element.y), vec2(element.w, element.h), 0, bolt::Color(color));
             }
 
-            render_rectangle_outline(area, bolt::Color(slider.buttonColor));
+            draw_rectangle_outline(render, element, 5, slider.buttonColor);
         }
-    */
     }
 
     void render_slider(RenderContext* render, bolt::Rectangle area, bolt::vec2 knob_scale, float value, bolt::Color slider_color, bolt::Color knob_color, const Text& text)
     {
-    /*
         float slider_knob_width = area.w * knob_scale.x;
         float slider_knob_height = area.h * knob_scale.y;
 
-        SDL_SetRenderDrawColor(render.renderer, COLOR_ARG(slider_color));
-        SDL_FRect slider = { area.x, area.y, area.w, area.h };
-        SDL_RenderFillRect(render.renderer, &slider);
-        float percentage = value;
-        SDL_SetRenderDrawColor(render.renderer, COLOR_ARG(knob_color));
-        SDL_FRect slider_knob = {
-            slider.x - (slider_knob_width / 2) + (slider.w * percentage), slider.y + slider.h / 2 - slider_knob_height / 2,
-            slider_knob_width, slider_knob_height
-        };
-        SDL_RenderFillRect(render.renderer, &slider_knob);
+        vec2 slider_center = area.to_center().get_position();
+        draw_quad(render, slider_center, vec2(area.w, area.h), 0, slider_color);
 
-        // text
+        float percentage = value;
+        vec2 knob_pos = {
+            area.x + (area.w * percentage),
+            area.y + area.h / 2
+        };
+        draw_quad(render, knob_pos, vec2(slider_knob_width, slider_knob_height), 0, knob_color);
+
+        if (text.draw_id.is_valid())
         {
-            const int margin = 10;
-            render_text_scale(render, text,
-                bolt::vec2(slider.x + slider.w / 2, slider.y + slider.h * 2 + margin), bolt::vec2(0.6, 0.6));
+            const float margin = 10.0f;
+            vec2 text_pos = { area.x, area.y + area.h * 0.5f + margin };
+            Draw info = make_draw_info(text_pos.v3(0), vec2(0.6f, 0.6f));
+            draw(*render, info, text.draw_id);
         }
-    */
     }
 
     void render_panel(RenderContext* render, const Panel& panel)
     {
-    /*
-        render_rectangle(panel.get_title_area(), panel.title_bar_color);
+        Rectangle title_area = panel.get_title_area();
+        draw_quad(render, title_area.get_position(), title_area.get_scale(), 0, panel.title_bar_color);
 
         auto& tab = panel.tabs.get_ref(panel.activeTab);
-        render_rectangle(panel.area, tab.color);
+        draw_quad(render, panel.area.get_position(), panel.area.get_scale(), 0, tab.color);
 
-        const float margin = 16;
-        const float iconSize = 32;
-        for (int i = 0; i < tab.icons.size(); i++) {
-            bolt::Rectangle area = panel.get_icon_area(i);
-            render_textured_rectangle(render, area, tab.icons.get(i).icon.texture, tab.icons.get(i).icon.background, true, false);
+        for (int i = 0; i < tab.icons.size(); i++)
+        {
+            Rectangle area = panel.get_icon_area(i);
+            IconButton &button = tab.icons.get_ref(i);
+            draw_quad(render, area.get_position(), area.get_scale(), 0, button.icon.background);
+
+            Draw info = make_draw_info(area.get_position().v3(0), area.get_scale());
+            draw(*render, info, button.icon.draw_id);
         }
 
-        for (int i = 0; i < panel.tabs.size(); i++) {
-            bolt::Rectangle area = panel.get_tab_header_area(i);
-            render_textured_rectangle(render, area, panel.tabs.get(i).tabIcon.texture, panel.tabs.get(i).tabIcon.background, true);
+        for (int i = 0; i < panel.tabs.size(); i++)
+        {
+            Rectangle area = panel.get_tab_header_area(i);
+            PanelTab& tab = panel.tabs.get_ref(i);
+
+            draw_quad(render, area.get_position(), area.get_scale(), 0, tab.tabIcon.background);
+            Draw info = make_draw_info(area.get_position().v3(0), area.get_scale());
+            draw(*render, info, tab.tabIcon.draw_id);
         }
-    */
     }
 
-    void render_value_panel(RenderContext* render, const UiState* ui, const ValuePanel& panel)
+    void render_value_panel(RenderContext* render, AssetCatalog *catalog, const UiState* ui, const ValuePanel& panel, bool doing_text_input)
     {
-    /*
         auto& tab = panel.tabs.get_ref(panel.activeTab);
-        render_rectangle(panel.area, tab.color, true);
+        draw_quad(render, panel.area.get_position(), panel.area.get_scale(), 0, tab.color);
 
         float height = 0;
         for (int i = 0; i < tab.fields.size(); i++)
         {
             ValueField& value = tab.fields[i];
 
-            bolt::Rectangle text_area = panel.get_field_title_area(panel.activeTab, i);
+            Rectangle text_area = panel.get_field_title_area(*render, panel.activeTab, i);
             text_area.y += height;
             height += text_area.h;
 
-            render_texture(render, text_area, value.name.texture, true);
+            if (value.name.draw_id.is_valid())
+            {
+                Draw name_info = make_draw_info(text_area.get_position().v3(0), text_area.get_scale());
+                draw(*render, name_info, value.name.draw_id);
+            }
 
-            bolt::Rectangle area = panel.get_field_area(panel.activeTab, i, &ui);
+            Rectangle area = panel.get_field_area(panel.activeTab, i, ui);
             area.y += height;
 
             switch (value.type)
@@ -1147,17 +1166,18 @@ namespace bolt
                     // fallthrough
                 }
                 case ValueString: {
-                    Text_Field& text_field = ui.text_field.get_ref(value.ui_element);
+                    Text_Field& text_field = ui->text_field.get_ref(value.ui_element);
                     int line_count = text_field.m_line_count;
 
                     text_field.m_area = area;
 
                     if (line_count == 0)
                     {
-                        render_rectangle(area, text_field.background);
+                        draw_quad(render, area.get_position(), area.get_scale(), 0, text_field.background);
                     }
-                    else {
-                        render_text_field(text_field);
+                    else
+                    {
+                        render_text_field(render, catalog, text_field, doing_text_input);
                     }
 
                     height += area.h;
@@ -1165,16 +1185,17 @@ namespace bolt
                 }
                 case ValueLabel: { break; } //nothing extra to display
                 case ValueSelection: {
-                    ButtonGroup& group = ui.button_group.get_ref(value.ui_element);
-                    group.position = bolt::vec2(area.x, area.y);
-                    group.scale = bolt::vec2(area.w, area.h);
-                    render_button_group(group);
+                    ButtonGroup& group = ui->button_group.get_ref(value.ui_element);
+                    group.position = vec2(area.x, area.y);
+                    group.scale = vec2(area.w, area.h);
+                    render_button_group(render, group);
 
                     height += group.scale.y;
                     break;
                 }
                 case ValueButton: {
-                    render_rectangle_outline(text_area, bolt::Color(0x99, 0x55, 0x66));
+                    // @todo color stored in the button
+                    draw_rectangle_outline(render, text_area, 2.0f, Colorf(Color(0x99, 0x55, 0x66)));
                     break;
                 }
             }
@@ -1184,89 +1205,105 @@ namespace bolt
 
         if (panel.showTabs && panel.tabs.size() > 1)
         {
-            for (int i = 0; i < panel.tabs.size(); i++) {
-                bolt::Rectangle area = panel.get_tab_header_area(i);
-                render_textured_rectangle(render, area, panel.tabs.get(i).tabIcon.texture, panel.tabs.get(i).tabIcon.background, true);
+            for (int i = 0; i < panel.tabs.size(); i++)
+            {
+                Rectangle area = panel.get_tab_header_area(i);
+                ValuePanelTab &tab = panel.tabs.get_ref(i);
+                draw_quad(render, area.get_position(), area.get_scale(), 0, tab.tabIcon.background);
+                Draw info = make_draw_info(area.get_position().v3(0), area.get_scale());
+                draw(*render, info, tab.tabIcon.draw_id);
             }
         }
-    */
     }
 
     void render_button_group(RenderContext* render, const ButtonGroup& group)
     {
-    /*
-        render_rectangle(bolt::Rectangle(group.position, group.scale), group.background);
-        bolt::vec2 top_left = group.position - group.scale / 2;
+        draw_quad(render, group.position, group.scale, 0, group.background);
+
+        vec2 top_left = group.position - group.scale / 2;
         int numColumns = std::floor(group.scale.x / group.button_scale.x);
+
         int row = 0;
         int column = 0;
         for (auto& texture : group.buttons)
         {
-            draw_texture(render, bolt::Rectangle(top_left + bolt::vec2(column * group.button_scale.x, row * group.button_scale.y) + group.button_scale / 2, group.button_scale), texture);
+            vec2 btn_pos = top_left + vec2(column * group.button_scale.x, row * group.button_scale.y) + group.button_scale / 2.0f;
+            Draw info = make_draw_info(btn_pos.v3(0), group.button_scale);
+            draw(*render, info, texture.draw_id);
             column += 1;
-            row = (column == numColumns) ? row + 1 : row;
+            if (column >= numColumns)
+            {
+                column = 0;
+                row += 1;
+            }
         }
-    */
     }
 
-    void render_text_editor(RenderContext* render, TextEditor& editor)
+    void render_text_editor(RenderContext* render, AssetCatalog *catalog, TextEditor& editor, bool doing_text_input)
     {
-    /*
-        bolt::Rectangle text_area = editor.field.m_area;
-        bolt::Rectangle title_area = editor.get_title_area();
-        render_textured_rectangle(render, title_area, editor.title_texture, editor.title_bar_color);
+        Rectangle title_area = editor.get_title_area();
+        draw_quad(render, title_area.get_position(), title_area.get_scale(), 0, editor.title_bar_color);
+        Draw info = make_draw_info(title_area.get_position().v3(0), title_area.get_scale());
+        draw(*render, info, editor.title_texture.draw_id);
 
-        bolt::Rectangle area = editor.get_title_area();
-        bolt::vec2 iconPos = area.get_position() + bolt::vec2(area.get_scale().x / 2, 0);
-        bolt::vec2 iconScale = bolt::vec2(editor.title_height, editor.title_height);
+        Color clicked_background = bolt::Color(0xAA, 0x55, 0x33);  // @hardcode
 
-        bolt::Color clicked_background = bolt::Color(0xAA, 0x55, 0x33);
-        render_textured_rectangle(render, editor.get_icon1_area(), editor.icon1.texture, (editor.clicked_icon == 1) ? clicked_background : editor.icon1.background, true);
-        render_textured_rectangle(render, editor.get_icon2_area(), editor.icon2.texture, (editor.clicked_icon == 2) ? clicked_background : editor.icon2.background, true);
-        render_textured_rectangle(render, editor.get_icon3_area(), editor.icon3.texture, (editor.clicked_icon == 3) ? clicked_background : editor.icon3.background, true);
+        Rectangle icon1_area = editor.get_icon1_area();
+        Rectangle icon2_area = editor.get_icon2_area();
+        Rectangle icon3_area = editor.get_icon3_area();
 
-        render_text_field(editor.field);
-    */
+        draw_quad(render, icon1_area.get_position(), icon1_area.get_scale(), 0, (editor.clicked_icon == 1) ? clicked_background : editor.icon1.background);
+        draw(*render, make_draw_info(icon1_area.get_position().v3(0), icon1_area.get_scale()), editor.icon1.draw_id);
+
+        draw_quad(render, icon2_area.get_position(), icon2_area.get_scale(), 0, (editor.clicked_icon == 2) ? clicked_background : editor.icon2.background);
+        draw(*render, make_draw_info(icon2_area.get_position().v3(0), icon2_area.get_scale()), editor.icon2.draw_id);
+
+        draw_quad(render, icon3_area.get_position(), icon3_area.get_scale(), 0, (editor.clicked_icon == 3) ? clicked_background : editor.icon3.background);
+        draw(*render, make_draw_info(icon3_area.get_position().v3(0), icon3_area.get_scale()), editor.icon3.draw_id);
+
+        render_text_field(render, catalog, editor.field, doing_text_input);
     }
 
-    void render_text_field(RenderContext* render, Text_Field& text_field)
+    void render_text_field(RenderContext* render, AssetCatalog *catalog, Text_Field& text_field, bool doing_text_input)
     {
-    /*
-        bolt::Rectangle area = text_field.m_area;
-        render_rectangle(area, text_field.background);
+        Rectangle area = text_field.m_area;
+        draw_quad(render, area.get_position(), area.get_scale(), 0, text_field.background);
 
-        SDL_Texture* text_texture = text_field.m_texture;
+        TextureDraw text_texture = text_field.m_texture;
 
-        Font font = catalog.get_font(text_field.fontId);
+        Font font = catalog->get_font(text_field.fontId);
 
-        if (text_texture)
+        if (text_texture.texture.is_valid())
         {
-            bolt::vec2 top_left = area.get_top_left();
-            bolt::vec2 text_scale = {};
-            SDL_GetTextureSize(text_texture, &text_scale.x, &text_scale.y);
+            vec2 top_left = area.get_top_left();
+            vec2 text_scale = render->get_texture_size(text_texture.texture);
 
             int line_count = text_field.m_line_count;
             float font_size = text_field.m_font_size;
 
             int line_skip = TTF_GetFontLineSkip(font.font);
 
+            /*
             SDL_Rect clip = {
                 int(area.x - area.w / 2),
                 int(area.y - area.h / 2),
                 int(area.w),
                 int(area.h)
             };
-            SDL_SetRenderClipRect(render.renderer, &clip);
+            */
+            // SDL_SetRenderClipRect(render.renderer, &clip);
 
-            draw_texture(render, bolt::Rectangle(top_left, text_scale), text_texture);
+            Draw info = make_draw_info(vec3(area.x, area.y, 0), text_scale);
+            draw(*render, info, text_texture.draw_id);
+            // draw_texture(render, bolt::Rectangle(top_left, text_scale), text_texture);
 
-            SDL_SetRenderClipRect(render.renderer, nullptr);
+            // SDL_SetRenderClipRect(render.renderer, nullptr);
 
             if (doing_text_input)
             {
                 String string = text_field.get_string();
 
-                bolt::Colorf highlightColor (0.2, 0.2, 0.6, 0.5);
+                Colorf highlightColor (0.2, 0.2, 0.6, 0.5);
 
                 // selected area
                 CursorScreenPosition cursorPos = text_field.get_cursor_from_selection(text_field.m_selection_point, string, font, true);
@@ -1275,11 +1312,11 @@ namespace bolt
                 {
                     float width = std::fabsf(text_field.m_cursor_pixel_x - cursorPos.pixel_x);
                     int pixelX = bolt::min(text_field.m_cursor_pixel_x, cursorPos.pixel_x);
-                    bolt::Rectangle area = {
+                    Rectangle area = {
                         top_left.x + pixelX, top_left.y + cursorPos.pixel_y,
                         width, float(line_skip)
                     };
-                    render_rectangle(area, highlightColor, false);
+                    draw_quad(render, area.get_position(), area.get_scale(), 0, highlightColor);
                 }
                 else
                 {
@@ -1296,53 +1333,48 @@ namespace bolt
                         end = cursorPos;
                     }
 
-                    render_rectangle(bolt::Rectangle(top_left.x + start.pixel_x, top_left.y + start.line * line_skip, area.w - start.pixel_x, line_skip), highlightColor, false);
+                    draw_quad(render, vec2(top_left.x + start.pixel_x, top_left.y + start.line * line_skip), vec2(area.w - start.pixel_x, line_skip), 0, highlightColor);
                     for (int i = start.line + 1; i < end.line; i++)
                     {
-                        log_info("%d", i);
-                        render_rectangle(bolt::Rectangle(top_left.x, top_left.y + i * line_skip, area.w, line_skip), highlightColor, false);
+                        draw_quad(render, vec2(top_left.x, top_left.y + i * line_skip), vec2(area.w, line_skip), 0, highlightColor);
                     }
-                    render_rectangle(bolt::Rectangle(top_left.x, top_left.y +  end.line * line_skip, end.pixel_x, line_skip), highlightColor, false);
+                    draw_quad(render, vec2(top_left.x, top_left.y + end.line * line_skip), vec2(end.pixel_x, line_skip), 0, highlightColor);
                 }
 
                 // cursor
                 float cursor_width = 5;
-                render_rectangle(
-                    bolt::Rectangle(bolt::vec2(top_left.x + text_field.m_cursor_pixel_x - cursor_width / 2,
-                                                top_left.y + text_field.m_cursor_pixel_y + font_size / 2),
-                                    bolt::vec2(cursor_width, font_size)),
-                                    TextCursorColor);
+                draw_quad(render, vec2(top_left.x + text_field.m_cursor_pixel_x - cursor_width / 2, top_left.y + text_field.m_cursor_pixel_y + font_size / 2), vec2(cursor_width, font_size), 0, TextCursorColor);
             }
         }
-    */
     }
 
     void render_dropdown(RenderContext* render, const Drop_Down_List& list)
     {
-    /*
-        SDL_SetRenderDrawColor(render.renderer, COLOR_ARG(list.title_color));
-
-        SDL_FRect header_area = {
-            list.pos.x - list.scale.x/2, list.pos.y - list.scale.y / 2,
+        Rectangle header_area = {
+            list.pos.x - list.scale.x / 2, list.pos.y - list.scale.y / 2,
             list.scale.x, list.scale.y
         };
-        SDL_RenderFillRect(render.renderer, &header_area);
+        draw_quad(render, list.pos, list.scale, 0, list.title_color);
         Text title_text = list.selected == DROP_DOWN_LIST_SELECTED_SENTINEL ? list.title : list.get_option_text(list.selected);
-        render_text_size(render.renderer, title_text,
-            bolt::vec2(header_area.x + header_area.w / 2, header_area.y + header_area.h / 2), bolt::vec2(header_area.w, header_area.h));
+        if (title_text.texture.is_valid())
+        {
+            Draw info = make_draw_info(vec2(header_area.x + header_area.w / 2, header_area.y + header_area.h / 2).v3(0), vec2(header_area.w, header_area.h));
+            draw(*render, info, title_text.draw_id);
+        }
 
         if (list.open) {
-            SDL_SetRenderDrawColor(render.renderer, COLOR_ARG(list.option_color));
-
             for (int i = 0; i < list.options.size(); i++) {
-                SDL_FRect area = header_area;
+                Rectangle area = header_area;
                 area.y += area.h * (i + 1);
-                SDL_RenderFillRect(render.renderer, &area);
-                render_text_size(render.renderer, list.get_option_text(i),
-                    bolt::vec2(area.x + area.w/2, area.y + area.h/2), bolt::vec2(area.w, area.h));
+                Text text = list.get_option_text(i);
+                if (text.texture.is_valid())
+                {
+                    draw_quad(render, area.get_position(), area.get_scale(), 0, list.option_color);
+                    Draw info = make_draw_info(vec3(area.x + area.w / 2, area.y + area.h / 2, 0), vec2(area.w, area.h));
+                    draw(*render, info, text.draw_id);
+                }
             }
         }
-    */
     }
 
 } // namespace

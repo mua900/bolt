@@ -48,7 +48,7 @@ namespace bolt
     struct Label {
         UiElementId id = {};
         Text text = {};
-        bolt::vec2 position = {};  // center
+        bolt::vec2 position = {};
         bolt::vec2 scale = {};
         bolt::Color background = {};
 
@@ -79,19 +79,22 @@ namespace bolt
         UiElementInfo info = {};
         UiUserData data = {};
         Texture image = {};
+        DrawId draw_id = {};
         bolt::vec2 position = {};
         bolt::vec2 scale = {};
         bolt::Color background = {};
 
         ImageButton() {}
         ImageButton(Texture image, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back, bool visible = true) : info(visible), image(image), position(pos), scale(sca), background(back) {}
+
+        bool make_draw_group(RenderContext *render);
     };
 
     struct ButtonGroup {
         UiElementId id = {};
         UiElementInfo info = {};
         UiUserData user = {};
-        DArray<Texture> buttons = {};
+        DArray<TextureDraw> buttons = {};
         bolt::vec2 button_scale = {};
         bolt::vec2 position = {};
         bolt::vec2 scale = {};
@@ -201,7 +204,7 @@ namespace bolt
         float mouse_y = 0;
 
         float m_font_size = 0.0;
-        Texture m_texture = {};  // cached texture the text is rendered on, updated every text input event
+        TextureDraw m_texture = {};  // cached texture the text is rendered on, updated every text input event
 
         Text_Field() {}
 
@@ -303,7 +306,8 @@ namespace bolt
 
         void clear(RenderContext& render) {
             m_buffer.remove(0, m_buffer.length);
-            render.destroy_texture(m_texture);
+            render.destroy_texture(m_texture.texture);
+            // @todo mark draw group for deletion too
             m_texture = {};
             m_cursor_pixel_x = 0;
             m_cursor_pixel_y = 0;
@@ -402,7 +406,7 @@ namespace bolt
     struct TextEditor {
         Text_Field field = {};
         MutableString name = {};
-        Texture title_texture = {};  // rendered name or something else
+        TextureDraw title_texture = {};  // rendered name or something else
         float title_height = 0;
         bolt::Color title_color = bolt::Color();  // color of the title text
         bolt::Color title_bar_color = bolt::Color();
@@ -436,23 +440,23 @@ namespace bolt
 
         void rescale(bolt::vec2 scale, RenderContext& render, const AssetCatalog& catalog);
 
-        bolt::Rectangle get_title_area() const {
+        Rectangle get_title_area() const {
             return bolt::Rectangle(field.m_area.x, field.m_area.y - (field.m_area.h + title_height) / 2, field.m_area.w, title_height);
         }
 
-        bolt::Rectangle get_text_area() const {
+        Rectangle get_text_area() const {
             return field.m_area;
         }
 
-        bolt::Rectangle get_icon1_area() const {
+        Rectangle get_icon1_area() const {
             float iconScale = title_height;
             return bolt::Rectangle(get_title_area().get_position() + bolt::vec2(get_title_area().w / 2, 0) - bolt::vec2(iconScale, 0) * 1, bolt::vec2(iconScale));
         }
-        bolt::Rectangle get_icon2_area() const {
+        Rectangle get_icon2_area() const {
             float iconScale = title_height;
             return bolt::Rectangle(get_title_area().get_position() + bolt::vec2(get_title_area().w / 2, 0) - bolt::vec2(iconScale, 0) * 3, bolt::vec2(iconScale));
         }
-        bolt::Rectangle get_icon3_area() const {
+        Rectangle get_icon3_area() const {
             float iconScale = title_height;
             return bolt::Rectangle(get_title_area().get_position() + bolt::vec2(get_title_area().w / 2, 0) - bolt::vec2(iconScale, 0) * 5, bolt::vec2(iconScale));
         }
@@ -689,6 +693,7 @@ namespace bolt
         float element_gap = 0;
         bool vertical = false;
         Texture texture = {};
+        DrawId draw_id = {};
         bolt::Colorf outlineColor = {};
         bolt::Colorf buttonColor = {};
         bolt::Colorf inactiveColor = {};
@@ -715,6 +720,8 @@ namespace bolt
         bolt::vec2 get_start() const;
         bolt::vec2 get_step() const;
         bolt::vec2 get_button_scale() const;
+
+        bool make_draw_group(RenderContext *render);
     };
 
     struct TextBox {
@@ -780,19 +787,18 @@ namespace bolt
     };
 
     void set_text_editor_cursor(MouseState *mouse, bolt::Rectangle text_area, bolt::Direction dir);
-    void draw_ui_state(RenderContext* render, UiState* state);
+    void draw_ui_state(RenderContext* render, AssetCatalog *catalog, UiState* state, bool doing_text_input);
 
     void render_text_button(RenderContext* render, const TextButton& button);
     void render_image_button(RenderContext* render, const ImageButton& button);
     void render_label(RenderContext* render, const Label& label);
-    void render_rectangle_outline(RenderContext* render, Rectangle rect, Color color, bool center);
     void render_discrete_slider(RenderContext* render, const DiscreteSlider& slider);
     void render_slider(RenderContext* render, Rectangle area, vec2 knob_scale, float value, Color slider_color, Color knob_color, const Text& text);
     void render_panel(RenderContext* render, const Panel& panel);
-    void render_value_panel(RenderContext* render, const UiState* ui, const ValuePanel& panel);
+    void render_value_panel(RenderContext* render, AssetCatalog *catalog, const UiState* ui, const ValuePanel& panel, bool doing_text_input);
     void render_button_group(RenderContext* render, const ButtonGroup& group);
-    void render_text_editor(RenderContext* render, TextEditor& editor);
-    void render_text_field(RenderContext* render, Text_Field& text_field);
+    void render_text_editor(RenderContext* render, AssetCatalog *catalog, TextEditor& editor, bool doing_text_input);
+    void render_text_field(RenderContext* render, AssetCatalog *catalog, Text_Field& text_field, bool doing_text_input);
     void render_dropdown(RenderContext* render, const Drop_Down_List& list);
 
 } // namespace

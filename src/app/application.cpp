@@ -929,7 +929,7 @@ namespace bolt
         UiState *ui = get_active_ui();
         if (ui)
         {
-            draw_ui_state(&render, ui);
+            draw_ui_state(&render, &catalog, ui, doing_text_input);
         }
 
     	if (user.draw)

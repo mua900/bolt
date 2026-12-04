@@ -16,7 +16,7 @@ namespace bolt {
             : index(idx), mip_levels(ml)
         {}
 
-        bool is_valid()
+        bool is_valid() const
         {
             return (index != -1) && (mip_levels != 0);
         }
