@@ -334,6 +334,194 @@ namespace bolt
 	};
 
 	template<typename T>
+	struct FreeArray
+	{
+		struct Element {
+			T data = {};
+			int next = 0;
+			int prev = 0;
+			bool occupied = false;
+
+			Element() {}
+			Element(T& d, int n, int p, bool o) : data(d), next(n), prev(p), occupied(o)
+			{}
+		};
+
+		DArray<Element> arr;
+		int free_slot = 0;
+
+		bool in_bounds(int index) const
+		{
+			return index >= 0 && index < arr.size();
+		}
+
+		bool is_free_slot_valid() const
+		{
+			return in_bounds(free_slot) && !arr.get_ptr(free_slot)->occupied;
+		}
+
+		void add_to_tail(T& elem)
+		{
+			int size = arr.size();
+			arr.add(Element(elem, size, size, true));
+		}
+
+		void add(T elem)
+		{
+			if (arr.size() == 0)
+			{
+				add_to_tail(elem);
+				return;
+			}
+
+			if (in_bounds(free_slot))
+			{
+				Element *slot = arr.get_ptr(free_slot);
+				if (!slot->occupied)
+				{
+					slot->data = std::move(elem);
+					slot->occupied = true;
+
+					int next_idx = slot->next;
+					if (in_bounds(next_idx))
+					{
+						Element *next = arr.get_ptr(next_idx);
+						if (!next->occupied)
+						{
+							free_slot = next_idx;
+							arr.get_ptr(next_idx)->prev = next_idx;
+							return;
+						}
+					}
+
+					free_slot = arr.size();
+					return;
+				}
+			}
+
+			add_to_tail(elem);
+		}
+
+		void remove(int index)
+		{
+			if (!in_bounds(index))
+			{
+				panic("Out of bounds array access in FreeArray::remove");
+			}
+
+			Element* slot = arr.get_ptr(index);
+			if (!slot->occupied)
+			{
+				panic("Removing an empty slot in a FreeArray");
+			}
+
+			slot->occupied = false;
+			slot->next = index;
+			slot->prev = index;
+
+			if (!in_bounds(free_slot) || arr.get_ptr(free_slot)->occupied)
+			{
+				free_slot = index;
+				return;
+			}
+
+			if (index < free_slot)
+			{
+				slot->next = free_slot;
+				arr.get_ptr(free_slot)->prev = index;
+				free_slot = index;
+				return;
+			}
+
+			int prev_idx = free_slot;
+			while (true)
+			{
+				Element* curr = arr.get_ptr(prev_idx);
+				int next_idx = curr->next;
+
+				if (next_idx == prev_idx || !in_bounds(next_idx) || arr.get_ptr(next_idx)->occupied || next_idx > index)
+				{
+					break;
+				}
+
+				prev_idx = next_idx;
+			}
+
+			Element* prev_elem = arr.get_ptr(prev_idx);
+			int after_idx = prev_elem->next;
+
+			slot->prev = prev_idx;
+			prev_elem->next = index;
+
+			if (after_idx != prev_idx && in_bounds(after_idx) && !arr.get_ptr(after_idx)->occupied)
+			{
+				slot->next = after_idx;
+				arr.get_ptr(after_idx)->prev = index;
+			}
+		}
+
+		struct Iterator
+		{
+			FreeArray *self = nullptr;
+			int index = 0;
+
+			Iterator(FreeArray *s) : self(s) {}
+
+			void skip_empty()
+			{
+				while (index < self->arr.size() && !self->arr[index].occupied)
+				{
+					index += 1;
+				}
+			}
+
+			T& operator*() const
+			{
+				return self->arr[index].data;
+			}
+
+			T *operator->() const
+			{
+				return &self->arr[index].data;
+			}
+
+			Iterator& operator++()
+			{
+				index += 1;
+				skip_empty();
+				return *this;
+			}
+
+			bool operator!=(const Iterator& other) const
+			{
+				return self != other.self || index != other.index;
+			}
+		};
+
+		Iterator begin()
+		{
+			Iterator iter = Iterator(this);
+			iter.skip_empty();
+			return iter;
+		}
+
+		Iterator end()
+		{
+			Iterator iter = Iterator(this);
+			iter.index = arr.size();
+			return iter;
+		}
+
+		int next_slot(int prev)
+		{
+			Element *elem = arr.get_ptr(prev);
+			if (elem->occupied) return -1;
+			if (elem->next == prev) return -1;
+			return elem->next;
+		}
+	};
+
+	template<typename T>
 	Find_Result find_in_array(DArray<T>& array, T& elem) {
 		for (int i = 0; i < array.size(); i++)
 		{

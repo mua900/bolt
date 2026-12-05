@@ -42,10 +42,10 @@ def compile_shaders(shaders : List[str], shader_stage : str, directory : Path, r
 
         reflect_out : Path = reflect_dir / f"{path}.json" if reflect_dir else None
 
-        command_spv : str
-        command_dxil : str
-        command_msl : str
-        command_reflect : str
+        command_spv : str = None
+        command_dxil : str = None
+        command_msl : str = None
+        command_reflect : str = None
 
         # these two paths do different things for dxil
         # shadercross compiles to spirv and later uses spirv-cross to convert spirv to dxil
@@ -98,9 +98,9 @@ def main():
     directory : Path = Path(args.directory)
 
     if args.vertex:
-        compile_shaders(args.vertex, "vertex", directory, args.reflect_dir)
+        compile_shaders(args.vertex, "vertex", directory, Path(args.reflect_dir))
     if args.fragment:
-        compile_shaders(args.fragment, "fragment", directory, args.reflect_dir)
+        compile_shaders(args.fragment, "fragment", directory, Path(args.reflect_dir))
 
     if not (args.vertex or args.fragment):
         print("Please provide shaders to compile")
