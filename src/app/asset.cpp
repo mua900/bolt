@@ -648,6 +648,7 @@ namespace bolt
         }
 
         Asset asset = {};
+        init_asset(asset, kind);
         asset.kind = kind;
         asset.flags = ASSET_IS_FROM_FOLDER;
         asset.name = catalog->catalog.get_reference(file);
