@@ -11,6 +11,7 @@
 #include "editor.hpp"
 #include "shape.hpp"
 #include "command_line.hpp"
+#include "console.hpp"
 
 #include "util/common.hpp"
 #include "util/template.hpp"

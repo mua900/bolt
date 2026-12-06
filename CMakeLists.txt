@@ -71,6 +71,8 @@ add_library(bolt ${LINK_TYPE}
 	src/app/platform.cpp
 	src/app/command_line.hpp
 	src/app/command_line.cpp
+	src/app/console.hpp
+	src/app/console.cpp
 
 	src/bundle/bundle_shaders.h
 	src/bundle/vertex_spv.h
