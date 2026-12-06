@@ -21,7 +21,8 @@ namespace bolt
     // user pipelines
     // user shaders
     // directional lights, area lights
-    // maybe have an option to have an additional render pass for ui and text since you may not want them to be effected by lighting or blend with other geometry
+    // [done] maybe have an option to have an additional render pass for ui and text since you may not want them to be effected by lighting or blend with other geometry
+    // maybe a way to do dirty rectangles style of rendering
     // option for dynamicaly resizing the render target
 
     struct RenderContext;
@@ -513,6 +514,9 @@ namespace bolt
         {
             return device && render_target;
         }
+
+        // @todo implement
+        bool set_render_target_size(int width, int height);
 
         bool create_texture_from_surface(SDL_Surface *surface, Texture& texture);
         bool upload_surface_to_texture(SDL_Surface* surface, Texture& texture);

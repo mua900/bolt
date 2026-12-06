@@ -537,7 +537,11 @@ namespace bolt
         get_to_asset_path_string(catalog.path, asset_path);
 
         if (catalog.assets[index].flags & ASSET_IS_FOLDER) {
-            catalog.path.append(make_string(PathSeparator));
+            String separator = String(PathSeparator);
+            if (!catalog.path.ends_with(separator))
+            {
+                catalog.path.append(separator);
+            }
 
             if (!SDL_EnumerateDirectory(catalog.path.c_string(), load_asset_callback, &catalog)) {
                 log_error("Couldn't load assets in folder: %.*s", asset_path.size, asset_path.data);
@@ -651,7 +655,7 @@ namespace bolt
 
         int amount = catalog->path.append_path(String(fname));
 
-        // we could make this recursize but maybe not necessary
+        // we could make this recursive but maybe it's not necessary
         AssetLoadResult result = load_asset_file(catalog->path, asset, catalog->load_context);
         if (result == AssetFail) {
             log_error("Couldn't load asset: %s/%s", dirname, fname);

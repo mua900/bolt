@@ -1371,6 +1371,7 @@ namespace bolt
         SDL_Surface *surface = IMG_Load(path);
         if (!surface)
         {
+            log_error("Couldn't load %s: %s", path, SDL_GetError());
             return false;
         }
 
