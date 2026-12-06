@@ -25,6 +25,9 @@ namespace bolt
     // maybe a way to do dirty rectangles style of rendering
     // option for dynamicaly resizing the render target
 
+    // optimize per frame gpu uploads: currently all graphics pipelines marked with requiring per frame data upload everything every frame
+    // maybe they could instead try to reduce that
+
     struct RenderContext;
 
     struct RenderInitConfig

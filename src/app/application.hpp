@@ -10,6 +10,7 @@
 #include "action_set.hpp"
 #include "editor.hpp"
 #include "shape.hpp"
+#include "command_line.hpp"
 
 #include "util/common.hpp"
 #include "util/template.hpp"
@@ -60,6 +61,9 @@ namespace bolt
     	void *userdata = nullptr;
 
     	UpdateState* update_state = {};
+
+        // if you want to do something before a window is created and want to avoid a long load with a blank window
+        // you can do that before calling application.initialize()
 
     	// called once after SDL and everything is initialized
     	InitCallback init = nullptr;
@@ -209,6 +213,12 @@ namespace bolt
 
         bool read_asset_catalog(String_Builder& path, AssetInitConfig asset_config);
     };
+
+    // you should call this before Application::initialize if you want some options to take effect
+    // it enables to user to override some app configuration from the command line
+    // this takes precedence over application config
+    // you can filter the command line manually if you want to filter some options or not call this at all if you don't want to
+    void set_command_line(bolt::Application *app, int argc, const char **argv);
 
     void get_base_path(String_Builder& builder);
     void get_pref_path(String_Builder& builder, const char *org, const char *app);

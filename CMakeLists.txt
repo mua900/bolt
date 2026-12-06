@@ -69,6 +69,8 @@ add_library(bolt ${LINK_TYPE}
 	src/app/config.hpp
 	src/app/platform.hpp
 	src/app/platform.cpp
+	src/app/command_line.hpp
+	src/app/command_line.cpp
 
 	src/bundle/bundle_shaders.h
 	src/bundle/vertex_spv.h
@@ -146,7 +148,7 @@ if (BUILD_EXAMPLE_PROGRAMS)
 		target_include_directories(example_editor PRIVATE src)
 		target_include_directories(example_util PRIVATE src)
 		target_include_directories(example_ui PRIVATE src)
-		
+
 		target_link_libraries(example PUBLIC bolt)
 		target_link_libraries(example_editor PUBLIC bolt)
 		target_link_libraries(example_util PUBLIC bolt)
