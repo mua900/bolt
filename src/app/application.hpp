@@ -97,6 +97,9 @@ namespace bolt
     	// Default Name
     	const char* name = nullptr;
 
+        // create a non-resizable window
+        bool fixed_size_window = false;
+
         RenderInitConfig render = {};
         AssetInitConfig asset = {};
     };
@@ -203,8 +206,6 @@ namespace bolt
         void mouse_move_ui(UiState& ui);
 
     	bool mouse_input_common();
-
-        void update_keyboard_state();
 
         bool keyboard_input_down(KeyboardEvent keyboard);
 

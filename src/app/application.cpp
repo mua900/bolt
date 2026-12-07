@@ -24,8 +24,13 @@ namespace bolt
 
     	conf.name = "Default Name";
 
+        conf.fixed_size_window = false;
+
+        conf.render.sample_count = SampleCount1;
     	conf.render.gpuDebug = false;
     	conf.render.doLights = false;
+    	conf.render.doShadows = false;
+    	conf.render.low_power = true;
 
         conf.asset.source_type = CatalogFile;
         conf.asset.source.filename = "run_tree.txt";
@@ -105,8 +110,6 @@ namespace bolt
                 return false;
             }
 
-            SDL_ShowWindow(w);
-
             render.window_size = { conf.window_width, conf.window_height };
         }
 
@@ -151,7 +154,7 @@ namespace bolt
 
         {
             int num_keys = 0;
-            input.keyboard.keys = SDL_GetKeyboardState(&num_keys);
+            input.keyboard.keys = SDL_GetKeyboardState(&num_keys); // it is enough that we call this only once
             input.keyboard.num_keys = num_keys;
             input.keyboard.do_input = true;
         }
@@ -168,6 +171,8 @@ namespace bolt
     	}
 
     	quit = false;
+
+        SDL_ShowWindow(window.window);
 
         return true;
     }
@@ -297,7 +302,7 @@ namespace bolt
             }
         }
 
-        update_keyboard_state();
+        input.keyboard.mod_state = SDL_GetModState();
 
     	if (user.input)
     	{
@@ -801,12 +806,6 @@ namespace bolt
 
             input.mouse.drag = false;
         }
-    }
-
-    void Application::update_keyboard_state()
-    {
-        input.keyboard.keys = SDL_GetKeyboardState(&input.keyboard.num_keys);
-        input.keyboard.mod_state = SDL_GetModState();
     }
 
     void Application::user_update()

@@ -47,7 +47,6 @@ void input(void *user, bolt::Application *app)
         if (app->input.mouse.buttonFlags & MOUSE_LEFT_MASK)
         {
             auto p = bolt::get_screen_to_world(app->input.mouse.pos, app->active_camera, app->render.render_size);
-            bolt::log_info("%f %f", p.x, p.y);
             bolt::TextButton *button = ui->get_button_on_position(p);
             if (button) c->hello += 1;
         }
@@ -65,6 +64,27 @@ void draw(void *user, bolt::Application *app)
 {
 }
 
+bool event(SDL_Event e, void *user, bolt::Application *app)
+{
+    Context *context = (Context*) user;
+    switch (e.type)
+    {
+        case SDL_EVENT_KEY_DOWN:
+        {
+            switch (e.key.scancode)
+            {
+                case SDL_SCANCODE_ESCAPE:
+                {
+                    app->quit = true;
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
 int main(int argc, char **argv)
 {
     bolt::Application app = {};
@@ -76,10 +96,12 @@ int main(int argc, char **argv)
     app.user.init = init;
     app.user.draw = draw;
     app.user.input = input;
+    app.user.event = event;
     app.user.update_state = &updateState;
 
     bolt::InitConfiguration config = bolt::get_default_init_configuration();
     // config.asset.source_type = bolt::CatalogUser;
+    config.name = "Example UI";
 
     if (!app.initialize(config))
     {
