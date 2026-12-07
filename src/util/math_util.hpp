@@ -294,6 +294,7 @@ namespace bolt {
     void mat4mul(mat4* dst, mat4* left, mat4* right);
 
     mat4 identity_matrix();
+    mat4 screen_projection_matrix(float width, float height);
     mat4 orthographic_projection_matrix(float left, float right, float bottom, float top, float near, float far);
     mat4 perspective_projection_matrix(float fovy, float aspect, float near, float far);
     mat4 frustum_matrix(float left, float right, float bottom, float top, float near, float far); // perspective

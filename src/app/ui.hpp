@@ -95,10 +95,10 @@ namespace bolt
         UiElementInfo info = {};
         UiUserData user = {};
         DArray<TextureDraw> buttons = {};
-        bolt::vec2 button_scale = {};
-        bolt::vec2 position = {};
-        bolt::vec2 scale = {};
-        bolt::Color background = {};
+        vec2 button_scale = {};
+        vec2 position = {};
+        Color background = {};
+        vec2 scale = {};
 
         ButtonGroup() {}
         ButtonGroup(UiElementId ident, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back) : id(ident), position(pos), scale(sca), background(back) {}
@@ -686,19 +686,19 @@ namespace bolt
     struct DiscreteSlider {
         UiElementId id = {};
 
-        bolt::vec2 position = bolt::vec2();
-        bolt::vec2 element_scale = {};
+        vec2 position = vec2();
+        vec2 element_scale = {};
         int element_count = 0;
         int selected = 0;
         float element_gap = 0;
         bool vertical = false;
         Texture texture = {};
         DrawId draw_id = {};
-        bolt::Colorf outlineColor = {};
-        bolt::Colorf buttonColor = {};
-        bolt::Colorf inactiveColor = {};
-        bolt::Colorf startColor = {};
-        bolt::Colorf endColor = {};
+        Colorf outlineColor = {};
+        Colorf buttonColor = {};
+        Colorf inactiveColor = {};
+        Colorf startColor = {};
+        Colorf endColor = {};
 
         DiscreteSlider() {}
         DiscreteSlider(UiElementId ident, bolt::vec2 pos, bolt::vec2 elem_scale, int elem_count, float elem_gap, bool vert, bolt::Colorf outline_color, bolt::Colorf button_color, bolt::Colorf inactive_color, bolt::Colorf start_color, bolt::Colorf end_color)
@@ -716,17 +716,17 @@ namespace bolt
             endColor(end_color)
         {}
 
-        bolt::Rectangle get_bounds() const;
-        bolt::vec2 get_start() const;
-        bolt::vec2 get_step() const;
-        bolt::vec2 get_button_scale() const;
+        Rectangle get_bounds() const;
+        vec2 get_start() const;
+        vec2 get_step() const;
+        vec2 get_button_scale() const;
 
         bool make_draw_group(RenderContext *render);
     };
 
     struct TextBox {
         Text text = {};
-        bolt::Colorf background = {};
+        Colorf background = {};
     };
 
     #define TEXT_INPUT_TARGET_IS_VALID     BIT(0)
@@ -752,11 +752,11 @@ namespace bolt
         TextBox hoverText = {};
 
         TextInputTarget text_input_target = {};
-        bolt::vec2 assumed_window_size = {};
+        vec2 assumed_window_size = {};
 
         void reinit_text(RenderContext& render, Font font);
 
-        void update_state(bolt::vec2 window_size, RenderContext& render, const AssetCatalog& catalog);
+        void update_state(vec2 window_size, RenderContext& render, const AssetCatalog& catalog);
 
         Text_Field* get_selected_text_field();
 
@@ -786,7 +786,7 @@ namespace bolt
         ~UiState();
     };
 
-    void set_text_editor_cursor(MouseState *mouse, bolt::Rectangle text_area, bolt::Direction dir);
+    void set_text_editor_cursor(MouseState *mouse, bolt::Rectangle text_area, Direction dir);
     void draw_ui_state(RenderContext* render, AssetCatalog *catalog, UiState* state, bool doing_text_input);
 
     void render_text_button(RenderContext* render, const TextButton& button);

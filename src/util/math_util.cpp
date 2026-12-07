@@ -220,6 +220,16 @@ namespace bolt
         *dst = result;
     }
 
+    mat4 screen_projection_matrix(float width, float height)
+    {
+        return mat4 {
+            2.0f / width,     0,             0,    0,
+            0,                2.0f / height, 0,    0,
+            0,                0,             1.0f, 0,
+            0,                0,             0,    1.0f
+        };
+    }
+
     // https://learnwebgl.brown37.net/08_projections/projections_ortho.html
     mat4 orthographic_projection_matrix(float left, float right, float bottom, float top, float near, float far)
     {

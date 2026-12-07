@@ -303,7 +303,7 @@ void draw(void *userdata, Application *app)
 	bolt::queue_draw_group(app->render, frame, state->group_tex);
 
 	bolt::InstanceData text = {
-		-200, 0, 0.5, 0, bolt::pack_scale(bolt::vec2(128, 96)), bolt::colorToHex(bolt::Colorf(1,1,1)), {}, bolt::pack_unorm16x2(bolt::vec2(1,1))
+		300, -100, 0.5, 0, bolt::pack_scale(bolt::vec2(128, 96)), bolt::colorToHex(bolt::Colorf(1,1,1)), {}, bolt::pack_unorm16x2(bolt::vec2(1,1))
 	};
 	bolt::queue_draw_group(app->render, text, state->group_text);
 	text.x -= 300;

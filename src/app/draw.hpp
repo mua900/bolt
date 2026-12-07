@@ -386,19 +386,9 @@ namespace bolt
         SDL_GPUCopyPass* copy_pass = nullptr;
     };
 
-    // @todo this is not used for the moment and it is from older code, return to this when doing ui
-    // you should set this to the correct value before drawing something
-    // typically you would set this in the top draw loop to switch between things that you want to draw in the coordinate space you want
-    // and also set it and back in place for exceptions
-    enum CoordinateSpace
-    {
-    	// top left of the screen is 0, 0. y is down, x is right
-        Screen,
-
-    	// 0, 0 is at the center of the screen if camera is at 0, 0.
-    	// y is up, x is right
-        World,
-    };
+    // A note on coordinate space:
+	// 0, 0 is at the center of the screen if camera is at 0, 0.
+	// y is up, x is right
 
     struct DefaultShaders
     {
@@ -419,7 +409,6 @@ namespace bolt
         // sample count for render and depth targets
         SampleCount sample_count = {};
 
-        CoordinateSpace space = {};  // what coordinate space input vertices are in, currently unused
         // a view matrix is derived from this if this pointer is not null
     	const Camera* camera = {};
 
@@ -591,11 +580,8 @@ namespace bolt
 
         void copy_to_swapchain(SDL_GPUTexture *texture, SDL_GPUTexture* swapchain, u32 swapchain_width, u32 swapchain_height);
 
+        bolt::mat4 get_projection_matrix(int width, int height) const;
         void set_mvp(mat4* mat, DrawMatrixUsage usage, int width = 0, int height = 0);
-
-        bolt::vec2 transformWorld(bolt::vec2 p) const;
-        bolt::vec2 transformScreen(bolt::vec2 p) const;
-        bolt::Rectangle transform_rectangle(bolt::Rectangle r) const;
     };
 
     enum ShaderStage {

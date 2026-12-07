@@ -14,6 +14,9 @@ namespace bolt
     static_assert(sizeof(InstanceData) == 32);
     static_assert(sizeof(PointLight) == 24);
 
+    const SDL_GPUCullMode CullMode = SDL_GPU_CULLMODE_BACK;
+    const SDL_GPUFillMode FillMode = SDL_GPU_FILLMODE_FILL;
+
     bool create_default_shaders(SDL_GPUDevice* device, DefaultShaders* shaders);
     void destroy_default_shaders(SDL_GPUDevice* device, DefaultShaders* shaders);
 
@@ -776,8 +779,8 @@ namespace bolt
         }
 
         SDL_GPURasterizerState rasterizer = {};
-        rasterizer.fill_mode = SDL_GPU_FILLMODE_FILL;         /**< Whether polygons will be filled in or drawn as lines. */
-        rasterizer.cull_mode = SDL_GPU_CULLMODE_BACK;         /**< The facing direction in which triangles will be culled. */
+        rasterizer.fill_mode = FillMode;         /**< Whether polygons will be filled in or drawn as lines. */
+        rasterizer.cull_mode = CullMode;         /**< The facing direction in which triangles will be culled. */
         rasterizer.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;       /**< The vertex winding that will cause a triangle to be determined as front-facing. */
         // rasterizer.depth_bias_constant_factor;  /**< A scalar factor controlling the depth value added to each fragment. */
         // rasterizer.depth_bias_clamp;            /**< The maximum depth bias of a fragment. */
@@ -1196,6 +1199,13 @@ namespace bolt
         return true;
     }
 
+    bolt::mat4 RenderContext::get_projection_matrix(int width, int height) const
+    {
+        float half_width = width/2;
+        float half_height = height/2;
+        return bolt::orthographic_projection_matrix(-half_width, half_width, -half_height, half_height, 0, 1);
+    }
+
     void RenderContext::set_mvp(mat4* mat, DrawMatrixUsage usage, int width, int height)
     {
         if (width == 0) width = RenderTargetWidth;
@@ -1207,31 +1217,27 @@ namespace bolt
         {
             case MatrixDontUse:
             {
-                bolt::mat4 orthographic = bolt::orthographic_projection_matrix(-half_width, half_width,
-                                                                                 -half_height, half_height,
-                                                                                  0, 1);
+                bolt::mat4 projection = get_projection_matrix(width, height);
 
                 vec2 cpos = camera ? camera->position : vec2(0,0);
                 vec2 cscale = camera ? vec2(camera->zoom, camera->zoom) : vec2(1,1);
 
                 bolt::mat4 cameraMatrix = bolt::camera_matrix(cpos, cscale);
-                mat4mul(&mvp, &orthographic, &cameraMatrix);
+                mat4mul(&mvp, &projection, &cameraMatrix);
 
                 SDL_PushGPUVertexUniformData(frame.command_buffer, 0, &mvp, sizeof(bolt::mat4));
                 break;
             }
             case MatrixIsModel:
             {
-                bolt::mat4 orthographic = bolt::orthographic_projection_matrix(-half_width, half_width,
-                                                                                 -half_height, half_height,
-                                                                                  0, 1);
+                bolt::mat4 projection = get_projection_matrix(width, height);
 
                 vec2 cpos = camera ? camera->position : vec2(0,0);
                 vec2 cscale = camera ? vec2(camera->zoom, camera->zoom) : vec2(1,1);
 
                 bolt::mat4 cameraMatrix = bolt::camera_matrix(cpos, cscale);
                 mat4mul(&mvp, &cameraMatrix, mat);
-                mat4mul(&mvp, &orthographic, &mvp);
+                mat4mul(&mvp, &projection, &mvp);
 
                 SDL_PushGPUVertexUniformData(frame.command_buffer, 0, &mvp, sizeof(bolt::mat4));
                 break;
@@ -2439,42 +2445,10 @@ namespace bolt
         }
     }
 
-    bolt::vec2 RenderContext::transformWorld(bolt::vec2 p) const
-    {
-        if (space == CoordinateSpace::World)
-        {
-            return camera->world_to_screen(p) + render_size / 2;
-        }
-        else
-        {
-            return p;
-        }
-    }
-
-    bolt::vec2 RenderContext::transformScreen(bolt::vec2 p) const
-    {
-        if (space == CoordinateSpace::World)
-        {
-            return camera->screen_to_world(p);
-        }
-        else
-        {
-            return p;
-        }
-    }
-
-    bolt::Rectangle RenderContext::transform_rectangle(bolt::Rectangle r) const
-    {
-        bolt::vec2 t = transformWorld(r.get_position());
-        bolt::vec2 s = (space == CoordinateSpace::World) ? r.get_scale() * camera->zoom : r.get_scale();
-        return bolt::Rectangle(t,s);
-    }
-
     void RenderContext::set_viewport(Viewport viewport)
     {
         SDL_SetGPUViewport(frame.render_pass, &viewport);
     }
-
 
     SDL_Surface *convert_surface_to_render_format(SDL_Surface *surface)
     {
@@ -2559,11 +2533,6 @@ namespace bolt
 
     bool RenderContext::set_shaders(GraphicsPipeline* gp, SDL_GPUShader* vertex, SDL_GPUShader* fragment)
     {
-        if (!gp->pipeline)
-        {
-            return false;
-        }
-
         SDL_GPUGraphicsPipeline *pipeline = create_gpu_graphics_pipeline(&gp->parameters, this, vertex, fragment);
 
         if (!pipeline)
@@ -2571,7 +2540,10 @@ namespace bolt
             return false;
         }
 
-        SDL_ReleaseGPUGraphicsPipeline(this->device, gp->pipeline);
+        if (gp->pipeline)
+        {
+            SDL_ReleaseGPUGraphicsPipeline(this->device, gp->pipeline);
+        }
 
         gp->pipeline = pipeline;
         return true;
