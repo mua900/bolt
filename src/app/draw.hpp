@@ -75,6 +75,7 @@ namespace bolt
     // something drawn with instancing can be this large at maximum
     // rarely should something need to be this big since the units are in pixels
     // it will be clamped to 65535
+    // this has a resolution of 1 with this value and a resolution of value / 65535 in general
     const float MaxInstanceScale = float(0xffff);
 
     const int VBufferDescriptionCountVertex = 1;
@@ -267,6 +268,7 @@ namespace bolt
 
     Draw make_draw_info(vec3 pos, vec2 scale);
     Draw make_draw_info(vec3 pos, vec2 scale, Colorf color);
+    Draw make_draw_info(vec3 pos, float rot, vec2 scale, Colorf color);
 
     enum VertexInputType
     {
@@ -388,7 +390,7 @@ namespace bolt
 
     // A note on coordinate space:
 	// 0, 0 is at the center of the screen if camera is at 0, 0.
-	// y is up, x is right
+	// x is right, y is up, z points into the screen (left handed, y up)
 
     struct DefaultShaders
     {

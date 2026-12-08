@@ -12,9 +12,6 @@ __pycache__
 *.sublime-project
 *.sublime-workspace
 
-run_tree/lib
-run_tree/melv
-
 # android project
 android-project/local.properties
 android-project/.gradle/

@@ -2,6 +2,6 @@
 - split the example to subsystems like draw, animation, assets etc.
 - make the interface for rendering more user friendly
 - a way to automatically create shader loading code from metadata
-- a simplified obj like, easily editable text format to store meshes and models that can be made up of multiple meshes
-- physics
+- a simplified obj like, easily editable text format to store meshes and models which is a concept we can introduce that can represent a collection of meshes
+- physics (box2d and custom)
 - sized svg loading, width and height attributes for svg images

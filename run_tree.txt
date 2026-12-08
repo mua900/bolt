@@ -7,7 +7,7 @@
 # attributes are in key value format
 
 # font
-font file AwesomeFont font/AwesomeFont-Regular.ttf size=32
+font file MyFont font/MyFont-Regular.ttf size=32
 
 # image
 image file MyImage images/image.png mip_levels=3
@@ -20,11 +20,12 @@ image folder Icons icon
 
 # audio uses sdl mixer to load and playback
 # any format supported by sdl mixer is supported by this library
-audio file AwesomeTrack audio/music/track.mp3
+audio file MyTrack audio/music/my_track.mp3
 
 # shader
-# the extension can be spv, dxil or msl and only relevant ones for the platforms will be loaded
+# the extension can be spv, dxil or msl and only relevant ones for the platform will be loaded
 # if you want details search for 'loadShader' in the source code
+# there is no builtin reflection so either do your own or provide correct metadata here
 shader file VertexShader shader/binary/vertex.spv       stage=vertex   nUniforms=1
 shader file FragmentShader shader/binary/fragment.spv   stage=fragment
 shader file VertexShader shader/binary/vertex.dxil      stage=vertex   nUniforms=1

@@ -2671,6 +2671,18 @@ namespace bolt
         );
     }
 
+    Draw make_draw_info(vec3 pos, float rot, vec2 scale, Colorf color)
+    {
+        return Draw(
+            pos,
+            rot,
+            scale,
+            color,
+            vec2(0,0),
+            vec2(1,1)
+        );
+    }
+
     u16 pack_unorm16(float x, float range)
     {
         x = bolt::clamp(0, range, x);

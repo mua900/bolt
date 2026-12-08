@@ -202,11 +202,11 @@ namespace bolt {
         SDL_GPUShader *vertex = SDL_CreateGPUShader(device, &vertexInfo);
         SDL_GPUShader *vertex_instance = SDL_CreateGPUShader(device, &vertexInstanceInfo);
         SDL_GPUShader *vertex_light = SDL_CreateGPUShader(device, &vertexLightInfo);
-        SDL_GPUShader* vertex_composition = SDL_CreateGPUShader(device, &vertexCompositionInfo);
+        SDL_GPUShader *vertex_composition = SDL_CreateGPUShader(device, &vertexCompositionInfo);
         SDL_GPUShader *fragment = SDL_CreateGPUShader(device, &fragmentInfo);
         SDL_GPUShader *fragment_texture = SDL_CreateGPUShader(device, &fragmentTextureInfo);
         SDL_GPUShader *fragment_light = SDL_CreateGPUShader(device, &fragmentLightInfo);
-        SDL_GPUShader* fragment_composition = SDL_CreateGPUShader(device, &fragmentCompositionInfo);
+        SDL_GPUShader *fragment_composition = SDL_CreateGPUShader(device, &fragmentCompositionInfo);
 
         if (!(vertex && vertex_instance && fragment && fragment_texture && vertex_light && fragment_light && vertex_composition && fragment_composition))
         {
