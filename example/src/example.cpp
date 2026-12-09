@@ -443,10 +443,13 @@ int main(int argc, char **argv)
 	app.user.update_state = &update;
 
 	InitConfiguration conf = bolt::get_default_init_configuration();
+	conf.render.render_width = 1920;
+	conf.render.render_height = 1080;
 	conf.render.gpuDebug = true;
 	conf.render.doLights = true;
 	conf.render.sample_count = SampleCount4;
 	conf.render.low_power = true;
+	conf.fullscreen = false;
 
 	if (!app.initialize(conf))
 	{

@@ -87,6 +87,10 @@ namespace bolt
     	int window_width = 1440;
     	int window_height = 810;
 
+    	bool fullscreen = false;
+
+        bool log_init_info = false;
+
         int target_fps = 60;
 
     	SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO;

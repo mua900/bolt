@@ -44,9 +44,6 @@ namespace bolt
     void upload_frame_mesh_data(RenderContext& render);
     void upload_frame_texture_data(RenderContext& render);
 
-    const int RenderTargetWidth = 1440;
-    const int RenderTargetHeight = 810;
-
     void reset_frame_data(RenderContext& render)
     {
         for (GPUBuffer& buffer : render.buffers)
@@ -509,8 +506,8 @@ namespace bolt
         rt_region.texture = texture;
         rt_region.x = 0;
         rt_region.y = 0;
-        rt_region.w = RenderTargetWidth;
-        rt_region.h = RenderTargetHeight;
+        rt_region.w = render_size.x;
+        rt_region.h = render_size.y;
 
         SDL_GPUBlitRegion sc_region = {};
         sc_region.texture = swapchain;
@@ -567,11 +564,7 @@ namespace bolt
             return false;
         }
 
-        int render_size_x, render_size_y;
-        SDL_GetWindowSize(window, &render_size_x, &render_size_y);
-
         render->device = device;
-        render->render_size = bolt::vec2(render_size_x, render_size_y);
 
         bolt::mat4 orthographic = bolt::orthographic_projection_matrix(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
         bolt::mat4 camera = bolt::camera_matrix(bolt::vec2(0, 0), bolt::vec2(1,1));
@@ -1028,8 +1021,8 @@ namespace bolt
             renderTargetCI.type = SDL_GPU_TEXTURETYPE_2D;
             renderTargetCI.format = RenderFormat;
             renderTargetCI.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
-            renderTargetCI.width = RenderTargetWidth;
-            renderTargetCI.height = RenderTargetHeight;
+            renderTargetCI.width = conf->render_width;
+            renderTargetCI.height = conf->render_height;
             renderTargetCI.layer_count_or_depth = 1;
             renderTargetCI.num_levels = 1;
             renderTargetCI.sample_count = SDL_GPU_SAMPLECOUNT_1;
@@ -1051,8 +1044,8 @@ namespace bolt
             msaaTargetCI.type = SDL_GPU_TEXTURETYPE_2D;
             msaaTargetCI.format = RenderFormat;
             msaaTargetCI.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-            msaaTargetCI.width = RenderTargetWidth;
-            msaaTargetCI.height = RenderTargetHeight;
+            msaaTargetCI.width = conf->render_width;
+            msaaTargetCI.height = conf->render_height;
             msaaTargetCI.layer_count_or_depth = 1;
             msaaTargetCI.num_levels = 1;
             msaaTargetCI.sample_count = (SDL_GPUSampleCount) conf->sample_count;
@@ -1076,8 +1069,8 @@ namespace bolt
             depthTargetCI.type = SDL_GPU_TEXTURETYPE_2D;
             depthTargetCI.format = DepthFormat; // D16
             depthTargetCI.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
-            depthTargetCI.width = RenderTargetWidth;
-            depthTargetCI.height = RenderTargetHeight;
+            depthTargetCI.width = conf->render_width;
+            depthTargetCI.height = conf->render_height;
             depthTargetCI.layer_count_or_depth = 1;
             depthTargetCI.num_levels = 1;
             depthTargetCI.sample_count = SDL_GPU_SAMPLECOUNT_1;//(SDL_GPUSampleCount) conf->sample_count;
@@ -1106,8 +1099,8 @@ namespace bolt
             lightTargetCI.type = SDL_GPU_TEXTURETYPE_2D;
             lightTargetCI.format = RenderFormat;
             lightTargetCI.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
-            lightTargetCI.width = RenderTargetWidth;
-            lightTargetCI.height = RenderTargetHeight;
+            lightTargetCI.width = conf->render_width;
+            lightTargetCI.height = conf->render_height;
             lightTargetCI.layer_count_or_depth = 1;
             lightTargetCI.num_levels = 1;
             lightTargetCI.sample_count = SDL_GPU_SAMPLECOUNT_1;
@@ -1126,6 +1119,7 @@ namespace bolt
 
         render->sample_count = conf->sample_count;
 
+        render->render_size = { conf->render_width, conf->render_height };
         render->graphics_default = render->graphics.add(GraphicsPipeline(pipeline_parameters, pipeline, true, true));
         render->graphics_texture = render->graphics.add(GraphicsPipeline(pipeline_parameters, pipeline_texture, true, true));
         render->graphics_instance = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance, pipeline_instance, true, true));
@@ -1208,8 +1202,8 @@ namespace bolt
 
     void RenderContext::set_mvp(mat4* mat, DrawMatrixUsage usage, int width, int height)
     {
-        if (width == 0) width = RenderTargetWidth;
-        if (height == 0) height = RenderTargetHeight;
+        if (width == 0)  width = render_size.x;
+        if (height == 0) height = render_size.y;
         float half_width = width/2;
         float half_height = height/2;
 
@@ -1461,9 +1455,9 @@ namespace bolt
             sum += buffer.size;
         }
 
-        size_t render_texture_size = SDL_CalculateGPUTextureFormatSize(RenderFormat, RenderTargetWidth, RenderTargetHeight, 1);
-        size_t light_texture_size = SDL_CalculateGPUTextureFormatSize(RenderFormat, RenderTargetWidth, RenderTargetHeight, 1);
-        size_t depth_texture_size = SDL_CalculateGPUTextureFormatSize(DepthFormat, RenderTargetWidth, RenderTargetHeight, 1);
+        size_t render_texture_size = SDL_CalculateGPUTextureFormatSize(RenderFormat, render_size.x, render_size.y, 1);
+        size_t light_texture_size = SDL_CalculateGPUTextureFormatSize(RenderFormat, render_size.x, render_size.y, 1);
+        size_t depth_texture_size = SDL_CalculateGPUTextureFormatSize(DepthFormat, render_size.x, render_size.y, 1);
         sum += render_texture_size;
         sum += light_texture_size;
         sum += depth_texture_size;

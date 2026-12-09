@@ -14,16 +14,6 @@ namespace bolt {
 
     float snap_value(float val, float bound1, float bound2, float threshold);
 
-    struct ivec2 {
-        int x = 0;
-        int y = 0;
-
-        ivec2() {}
-        ivec2(int px, int py)
-            : x(px), y(py)
-        {}
-    };
-
     enum Direction {
         DirNone = 0,
         DirEast = 1,
@@ -48,6 +38,48 @@ namespace bolt {
 
     struct vec3;
     struct vec4;
+
+    struct ivec2 {
+        int x = 0;
+        int y = 0;
+
+        ivec2() {}
+        ivec2(int px, int py)
+            : x(px), y(py)
+        {}
+
+        void operator+=(ivec2 o)
+        {
+            x += o.x;
+            y += o.y;
+        }
+
+        void operator-=(ivec2 o)
+        {
+            x -= o.x;
+            y -= o.y;
+        }
+    };
+
+    inline ivec2 operator+(ivec2 l, ivec2 r)
+    {
+        return { l.x + r.x, l.y + r.y };
+    }
+
+    inline ivec2 operator-(ivec2 l, ivec2 r)
+    {
+        return { l.x - r.x, l.y - r.y };
+    }
+
+    inline ivec2 operator*(ivec2 v, int s)
+    {
+        return { v.x * s, v.y * s };
+    }
+
+    inline ivec2 operator/(ivec2 v, int s)
+    {
+        return { v.x / s, v.y / s };
+    }
 
     struct vec2 {
         float x = 0, y = 0;

@@ -11,14 +11,20 @@
 namespace bolt
 {
 
+    const int DefaultWindowWidth = 1440;
+    const int DefaultWindowHeight = 810;
+
     InitConfiguration get_default_init_configuration()
     {
     	InitConfiguration conf;
 
     	conf.flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO;
 
-    	conf.window_width = 1440;
-    	conf.window_height = 810;
+    	conf.window_width = DefaultWindowWidth;
+    	conf.window_height = DefaultWindowHeight;
+
+        conf.fullscreen = false;
+        conf.log_init_info = false;
 
         conf.target_fps = 60;
 
@@ -26,6 +32,8 @@ namespace bolt
 
         conf.fixed_size_window = false;
 
+        conf.render.render_width = DefaultWindowWidth;
+        conf.render.render_height = DefaultWindowHeight;
         conf.render.sample_count = SampleCount1;
     	conf.render.gpuDebug = false;
     	conf.render.doLights = false;
@@ -93,6 +101,7 @@ namespace bolt
         {
             SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE |
                                     SDL_WINDOW_HIDDEN;  // show the window after the initialization is complete
+            if (conf.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
             SDL_Window* w = SDL_CreateWindow(conf.name, conf.window_width, conf.window_height, flags);
             if (!w)
             {
@@ -111,6 +120,14 @@ namespace bolt
             }
 
             render.window_size = { conf.window_width, conf.window_height };
+        }
+
+        if (conf.log_init_info)
+        {
+            const SDL_DisplayMode *display = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
+            log_info("width: %d height: %d, pixel_density: %.2f, refresh_rate: %.2f refresh_rate_numerator: %.2f refresh_rate_denominator: %.2f",
+            	display->w, display->h, display->pixel_density, display->refresh_rate, display->refresh_rate_numerator, display->refresh_rate_denominator
+            );
         }
 
         if (!audio_player.initialize())

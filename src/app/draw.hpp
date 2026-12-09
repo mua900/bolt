@@ -32,6 +32,8 @@ namespace bolt
 
     struct RenderInitConfig
     {
+        int render_width = 0;
+        int render_height = 0;
         SampleCount sample_count = SampleCount1;  // @todo dynamically changing msaa
         bool doLights = false;
         bool doShadows = false; // @todo not implemented
@@ -405,7 +407,7 @@ namespace bolt
     };
 
     struct RenderContext {
-        bolt::vec2 render_size = {};
+        bolt::ivec2 render_size = {};
         bolt::ivec2 window_size = {};
 
         // sample count for render and depth targets
@@ -529,8 +531,6 @@ namespace bolt
 
         GPUTexture& get_texture(Texture handle) const;
         vec2 get_texture_size(Texture handle) const;
-
-        bolt::vec2 get_center() const { return render_size / 2; }
 
         bool start_render_pass();
         void end_render_pass();
