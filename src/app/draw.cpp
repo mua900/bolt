@@ -2257,8 +2257,8 @@ namespace bolt
     InstanceData get_instance_data(Draw& d, float ppu)
     {
         InstanceData data = {};
-        data.x = d.position.x;
-        data.y = d.position.y;
+        data.x = d.position.x * ppu;
+        data.y = d.position.y * ppu;
         data.z = d.position.z;
         data.rotation = d.rotation;
         data.scale = pack_scale(d.scale * ppu);

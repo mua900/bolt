@@ -33,6 +33,7 @@ namespace bolt
     {
         int render_width = 0;
         int render_height = 0;
+        // this could be per draw group or move to graphics pipeline
         float pixels_per_unit = 0;
         SampleCount sample_count = SampleCount1;  // @todo dynamically changing msaa
         bool doLights = false;
