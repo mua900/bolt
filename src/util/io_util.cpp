@@ -35,7 +35,7 @@ namespace bolt
 		return true;
 	}
 
-	bool save_file(const char* out, String_Builder *builder)
+	bool save_to_file(const char* out, String_Builder *builder)
 	{
 		return SDL_SaveFile(out, builder->buffer, builder->cursor);
 	}

@@ -246,6 +246,9 @@ namespace bolt {
         }
     };
 
+    // project u onto v
+    vec3 project(vec3 v, vec3 u);
+
     inline float dot3(vec3 a, vec3 b)
     {
         return a.x * b.x + a.y * b.y + a.z * b.z;
@@ -300,6 +303,8 @@ namespace bolt {
     void get_rotation_x(mat3* mat, float angle);
     void get_rotation_y(mat3* mat, float angle);
     void get_rotation_z(mat3* mat, float angle);
+
+    mat3 orthogonalize(mat3 m);
 
     struct vec4
     {

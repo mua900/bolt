@@ -106,6 +106,11 @@ namespace bolt
         return vec2(c, s);
     }
 
+    vec3 project(vec3 v, vec3 u)
+    {
+        return v * (dot3(v, u) / dot3(v, v));
+    }
+
     vec3 get_barycentric_coordinates(vec2 p, vec2 v0, vec2 v1, vec2 v2)
     {
         vec2 edge0 = v1 - v0;
@@ -191,6 +196,22 @@ namespace bolt
             -std::sin(angle), std::cos(angle), 0,
             0,               0,               1,
         };
+    }
+
+    // @todo test
+    void orthogonalize(mat3 *m)
+    {
+        vec3 u = { m->m00, m->m10, m->m20 };
+        vec3 v = { m->m01, m->m11, m->m21 };
+        vec3 w = { m->m02, m->m12, m->m22 };
+
+        v -= project(u, v);
+        w -= project(u, w);
+        w -= project(v, w);
+
+        m->m00 = u.x; m->m01 = u.y; m->m02 = u.z;
+        m->m10 = v.x; m->m11 = v.y; m->m12 = v.z;
+        m->m20 = w.x; m->m21 = w.y; m->m22 = w.z;
     }
 
     void mat4mul(mat4* dst, mat4* left, mat4* right)

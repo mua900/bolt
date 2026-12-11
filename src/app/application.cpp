@@ -34,6 +34,7 @@ namespace bolt
 
         conf.render.render_width = DefaultWindowWidth;
         conf.render.render_height = DefaultWindowHeight;
+        conf.render.pixels_per_unit = 1;
         conf.render.sample_count = SampleCount1;
     	conf.render.gpuDebug = false;
     	conf.render.doLights = false;
@@ -155,6 +156,8 @@ namespace bolt
         {
             return false;
         }
+
+        render.pixels_per_unit = conf.render.pixels_per_unit;
 
         if (!init_draw_util(&render))
         {

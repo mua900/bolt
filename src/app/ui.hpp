@@ -32,28 +32,28 @@ namespace bolt
     };
 
     struct DragInfo {
-        bolt::vec2 start = {};
+        vec2 start = {};
         bool drag = false;
     };
 
     struct ResizeInfo {
-        bolt::vec2 start = {};
-        bolt::Rectangle initialArea = {};
-        bolt::Direction direction = {};
+        vec2 start = {};
+        Rectangle initialArea = {};
+        Direction direction = {};
         bool resize = false;
 
-        bolt::Rectangle calculate_new_area(bolt::vec2 mouse_position, int min, int max) const;
+        Rectangle calculate_new_area(vec2 mouse_position, int min, int max) const;
     };
 
     struct Label {
         UiElementId id = {};
         Text text = {};
-        bolt::vec2 position = {};
-        bolt::vec2 scale = {};
-        bolt::Color background = {};
+        vec2 position = {};
+        vec2 scale = {};
+        Color background = {};
 
         Label() {}
-        Label(Text p_text, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back) : text(p_text), position(pos), scale(sca), background(back) {}
+        Label(Text p_text, vec2 pos, vec2 sca, Color back) : text(p_text), position(pos), scale(sca), background(back) {}
     };
 
     struct TextButton {
@@ -61,15 +61,15 @@ namespace bolt
         UiElementInfo info = {};
         UiUserData data = {};
         Text text = {};
-        bolt::vec2 position = {};
-        bolt::vec2 scale = {};
-        bolt::Color background = {};
+        vec2 position = {};
+        vec2 scale = {};
+        Color background = {};
 
         TextButton() {}
-        TextButton(Text p_text, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back, bool visible = true)
+        TextButton(Text p_text, vec2 pos, vec2 sca, Color back, bool visible = true)
             : info(visible), text(p_text), position(pos), scale(sca), background(back)
         {}
-        TextButton(UiElementId p_id, Text p_text, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back, bool visible = true)
+        TextButton(UiElementId p_id, Text p_text, vec2 pos, vec2 sca, Color back, bool visible = true)
             : id(p_id), info(visible), text(p_text), position(pos), scale(sca), background(back)
         {}
     };
@@ -80,12 +80,12 @@ namespace bolt
         UiUserData data = {};
         Texture image = {};
         DrawId draw_id = {};
-        bolt::vec2 position = {};
-        bolt::vec2 scale = {};
-        bolt::Color background = {};
+        vec2 position = {};
+        vec2 scale = {};
+        Color background = {};
 
         ImageButton() {}
-        ImageButton(Texture image, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back, bool visible = true) : info(visible), image(image), position(pos), scale(sca), background(back) {}
+        ImageButton(Texture image, vec2 pos, vec2 sca, Color back, bool visible = true) : info(visible), image(image), position(pos), scale(sca), background(back) {}
 
         bool make_draw_group(RenderContext *render);
     };
@@ -101,7 +101,7 @@ namespace bolt
         vec2 scale = {};
 
         ButtonGroup() {}
-        ButtonGroup(UiElementId ident, bolt::vec2 pos, bolt::vec2 sca, bolt::Color back) : id(ident), position(pos), scale(sca), background(back) {}
+        ButtonGroup(UiElementId ident, vec2 pos, vec2 sca, Color back) : id(ident), position(pos), scale(sca), background(back) {}
     };
 
     struct GapBuffer {
@@ -163,7 +163,7 @@ namespace bolt
         NO_TARGET,
     };
 
-    constexpr bolt::Color TextCursorColor (0x33, 0x56, 0x74, 0xDD);
+    constexpr Color TextCursorColor (0x33, 0x56, 0x74, 0xDD);
 
     struct TextSelection
     {
@@ -183,9 +183,9 @@ namespace bolt
         UiElementInfo info = {};
         bool editable = false;
 
-        bolt::Rectangle m_area = {};
-        bolt::Color background = {};
-        bolt::Color text_color = {};
+        Rectangle m_area = {};
+        Color background = {};
+        Color text_color = {};
 
         GapBuffer m_buffer = {};
         String_Builder m_text = {};
@@ -209,7 +209,7 @@ namespace bolt
         Text_Field() {}
 
         // height -> empty height
-        Text_Field(AssetId font, float height, bolt::Color background_color, bolt::Color textColor, bool visible = true, bool is_editable = true, bool active = true)
+        Text_Field(AssetId font, float height, Color background_color, Color textColor, bool visible = true, bool is_editable = true, bool active = true)
         {
             m_font_size = height;
             fontId = font;
@@ -220,7 +220,7 @@ namespace bolt
             editable = is_editable;
         }
 
-        Text_Field(bolt::Rectangle area, AssetId font, bolt::Color background_color, bolt::Color textColor, bool visible = true, bool is_editable = true, bool active = true)
+        Text_Field(Rectangle area, AssetId font, Color background_color, Color textColor, bool visible = true, bool is_editable = true, bool active = true)
         {
             fontId = font;
             background = background_color;
@@ -231,7 +231,7 @@ namespace bolt
             editable = is_editable;
         }
 
-        Text_Field(bolt::Rectangle area, AssetId font, bolt::Color background_color, bolt::Color textColor, UiElementId ident, bool visible = true, bool is_editable = true, bool active = true)
+        Text_Field(Rectangle area, AssetId font, Color background_color, Color textColor, UiElementId ident, bool visible = true, bool is_editable = true, bool active = true)
             : id(ident)
         {
             fontId = font;
@@ -395,12 +395,12 @@ namespace bolt
         }
 
         CursorScreenPosition get_cursor_from_selection(int cursor, String string, Font font, bool wrapped);
-        size_t get_cursor_from_mouse(bolt::vec2 mouse_position, String string, Font font, bool wrapped);
+        size_t get_cursor_from_mouse(vec2 mouse_position, String string, Font font, bool wrapped);
 
         void calculate_cursor_from_selection(String string, Font font, bool wrapped);
-        size_t calculate_cursor_from_mouse(bolt::vec2 mouse_position, String string, Font font, bool wrapped);
+        size_t calculate_cursor_from_mouse(vec2 mouse_position, String string, Font font, bool wrapped);
 
-        bool render_text_field_texture(RenderContext& render, Font font, bolt::Color color, bool wrapped);
+        bool render_text_field_texture(RenderContext& render, Font font, Color color, bool wrapped);
     };
 
     struct TextEditor {
@@ -408,8 +408,8 @@ namespace bolt
         MutableString name = {};
         TextureDraw title_texture = {};  // rendered name or something else
         float title_height = 0;
-        bolt::Color title_color = bolt::Color();  // color of the title text
-        bolt::Color title_bar_color = bolt::Color();
+        Color title_color = Color();  // color of the title text
+        Color title_bar_color = Color();
 
         Icon icon1 = {};
         Icon icon2 = {};
@@ -421,7 +421,7 @@ namespace bolt
         UiUserData user = {};
 
         TextEditor() {}
-        TextEditor(bolt::Rectangle area, AssetId font, bolt::Color background_color, bolt::Color textColor, bolt::Color titleColor, bolt::Color titleBarColor, String editor_name, float title_height)
+        TextEditor(Rectangle area, AssetId font, Color background_color, Color textColor, Color titleColor, Color titleBarColor, String editor_name, float title_height)
             :
             field(area, font, background_color, textColor),
             name(editor_name),
@@ -429,7 +429,7 @@ namespace bolt
             title_color(titleColor),
             title_bar_color(titleBarColor)
         {}
-        TextEditor(UiElementId ident, bolt::Rectangle area, AssetId font, bolt::Color background_color, bolt::Color textColor, bolt::Color titleColor, bolt::Color titleBarColor, String editor_name, float title_height)
+        TextEditor(UiElementId ident, Rectangle area, AssetId font, Color background_color, Color textColor, Color titleColor, Color titleBarColor, String editor_name, float title_height)
             :
             field(area, font, background_color, textColor, ident),
             name(editor_name),
@@ -438,10 +438,10 @@ namespace bolt
             title_bar_color(titleBarColor)
         {}
 
-        void rescale(bolt::vec2 scale, RenderContext& render, const AssetCatalog& catalog);
+        void rescale(vec2 scale, RenderContext& render, const AssetCatalog& catalog);
 
         Rectangle get_title_area() const {
-            return bolt::Rectangle(field.m_area.x, field.m_area.y - (field.m_area.h + title_height) / 2, field.m_area.w, title_height);
+            return Rectangle(field.m_area.x, field.m_area.y - (field.m_area.h + title_height) / 2, field.m_area.w, title_height);
         }
 
         Rectangle get_text_area() const {
@@ -450,18 +450,18 @@ namespace bolt
 
         Rectangle get_icon1_area() const {
             float iconScale = title_height;
-            return bolt::Rectangle(get_title_area().get_position() + bolt::vec2(get_title_area().w / 2, 0) - bolt::vec2(iconScale, 0) * 1, bolt::vec2(iconScale));
+            return Rectangle(get_title_area().get_position() + vec2(get_title_area().w / 2, 0) - vec2(iconScale, 0) * 1, vec2(iconScale));
         }
         Rectangle get_icon2_area() const {
             float iconScale = title_height;
-            return bolt::Rectangle(get_title_area().get_position() + bolt::vec2(get_title_area().w / 2, 0) - bolt::vec2(iconScale, 0) * 3, bolt::vec2(iconScale));
+            return Rectangle(get_title_area().get_position() + vec2(get_title_area().w / 2, 0) - vec2(iconScale, 0) * 3, vec2(iconScale));
         }
         Rectangle get_icon3_area() const {
             float iconScale = title_height;
-            return bolt::Rectangle(get_title_area().get_position() + bolt::vec2(get_title_area().w / 2, 0) - bolt::vec2(iconScale, 0) * 5, bolt::vec2(iconScale));
+            return Rectangle(get_title_area().get_position() + vec2(get_title_area().w / 2, 0) - vec2(iconScale, 0) * 5, vec2(iconScale));
         }
 
-        void set_position(bolt::vec2 pos) {
+        void set_position(vec2 pos) {
             field.m_area.x = pos.x;
             field.m_area.y = pos.y;
         }
@@ -487,21 +487,21 @@ namespace bolt
 
         UiElementId id = {};
 
-        bolt::vec2 pos = {};
-        bolt::vec2 scale = {};
+        vec2 pos = {};
+        vec2 scale = {};
         int selected = DROP_DOWN_LIST_SELECTED_SENTINEL;
         Text title = {};
         DArray<Entry> options = {};
-        bolt::Color title_color = {};
-        bolt::Color option_color = {};
-    	bolt::Color text_color = {};
+        Color title_color = {};
+        Color option_color = {};
+    	Color text_color = {};
         bool open = false;
 
         void toggle() {
             open = !open;
         }
 
-        void set_area(bolt::vec2 p_pos, bolt::vec2 p_scale) {
+        void set_area(vec2 p_pos, vec2 p_scale) {
             pos = p_pos; scale = p_scale;
         }
 
@@ -542,19 +542,19 @@ namespace bolt
             return options.get(index).index;
         }
 
-        bolt::Rectangle get_area() const
+        Rectangle get_area() const
         {
             if (open) {
                 int count = options.size();
-                return bolt::Rectangle(pos.x, pos.y + (float(count) / 2) * scale.y, scale.x, scale.y * count);
+                return Rectangle(pos.x, pos.y + (float(count) / 2) * scale.y, scale.x, scale.y * count);
             }
             else {
-                return bolt::Rectangle(pos, scale);
+                return Rectangle(pos, scale);
             }
         }
 
-        bolt::Rectangle get_option_area(int i) const {
-            return bolt::Rectangle(pos.x, pos.y + scale.y * (i+1), scale.x, scale.y);
+        Rectangle get_option_area(int i) const {
+            return Rectangle(pos.x, pos.y + scale.y * (i+1), scale.x, scale.y);
         }
 
         void remove_option(int index, RenderContext& render) {
@@ -576,7 +576,7 @@ namespace bolt
         }
 
         Drop_Down_List() {}
-        Drop_Down_List(bolt::vec2 p_pos, bolt::vec2 p_scale) : pos(p_pos), scale(p_scale) {}
+        Drop_Down_List(vec2 p_pos, vec2 p_scale) : pos(p_pos), scale(p_scale) {}
 
         void reset() {
             title.clear();
@@ -591,19 +591,19 @@ namespace bolt
     struct PanelTab {
         Icon tabIcon = {};
         DArray<IconButton> icons = {};
-        bolt::Color color = {};
+        Color color = {};
 
         PanelTab() {}
-        PanelTab(Icon tab, DArray<IconButton> icons, bolt::Color color) : tabIcon(tab), icons(icons), color(color) {}
+        PanelTab(Icon tab, DArray<IconButton> icons, Color color) : tabIcon(tab), icons(icons), color(color) {}
     };
 
     struct Panel {
         UiElementId id = {};
         DragInfo drag = {};
         ResizeInfo resize = {};
-        bolt::Rectangle area = {};
+        Rectangle area = {};
         float title_height = 0;
-        bolt::Color title_bar_color = bolt::Color();
+        Color title_bar_color = Color();
         int activeTab = 0;
         float tabHeaderSize = 0;
         float iconSize = 0;
@@ -611,12 +611,12 @@ namespace bolt
         DArray<PanelTab> tabs = {};
 
         Panel() {}
-        Panel(UiElementId id, bolt::Rectangle area, float headerSize, float icoSize, float margin) : id(id), area(area), tabHeaderSize(headerSize), iconSize(icoSize), iconMargin(margin) {}
+        Panel(UiElementId id, Rectangle area, float headerSize, float icoSize, float margin) : id(id), area(area), tabHeaderSize(headerSize), iconSize(icoSize), iconMargin(margin) {}
 
-        bolt::Rectangle get_title_area() const;
+        Rectangle get_title_area() const;
 
-        bolt::Rectangle get_icon_area(int index) const;
-        bolt::Rectangle get_tab_header_area(int index) const;
+        Rectangle get_icon_area(int index) const;
+        Rectangle get_tab_header_area(int index) const;
     };
 
     enum UiValueType {
@@ -647,7 +647,7 @@ namespace bolt
 
     struct ValuePanelTab {
         Icon tabIcon = {};
-        bolt::Color color = {};
+        Color color = {};
         float field_height = 0;
         float field_margin = 0;
         DArray<ValueField> fields = {};
@@ -655,16 +655,16 @@ namespace bolt
 
     struct ValuePanel {
         UiElementId id = {};
-        bolt::Rectangle area = {};
+        Rectangle area = {};
         bool showTabs = false;
         int activeTab = 0;
         float fieldSize = 0;
         float tabHeaderSize = 0;
-        bolt::Direction direction = {};
+        Direction direction = {};
         DArray<ValuePanelTab> tabs = {};
 
         ValuePanel() {}
-        ValuePanel(UiElementId ident, bolt::Rectangle area, float field_size, float tab_header_size, bolt::Direction dir, bool show_tabs = true)
+        ValuePanel(UiElementId ident, Rectangle area, float field_size, float tab_header_size, Direction dir, bool show_tabs = true)
             :
             id(ident),
             area(area),
@@ -677,10 +677,10 @@ namespace bolt
         ValuePanelTab& get_active_tab() const;
         void switch_tabs(UiState& ui, int tabIndex);
 
-        bolt::Rectangle get_tab_header_area(int index) const;
+        Rectangle get_tab_header_area(int index) const;
         float get_field_width() const { return area.w * 0.95; }
-        bolt::Rectangle get_field_area(int tab, int field, const UiState* ui) const;
-        bolt::Rectangle get_field_title_area(RenderContext& render, int tab, int field) const;
+        Rectangle get_field_area(int tab, int field, const UiState* ui) const;
+        Rectangle get_field_title_area(RenderContext& render, int tab, int field) const;
     };
 
     struct DiscreteSlider {
@@ -701,7 +701,7 @@ namespace bolt
         Colorf endColor = {};
 
         DiscreteSlider() {}
-        DiscreteSlider(UiElementId ident, bolt::vec2 pos, bolt::vec2 elem_scale, int elem_count, float elem_gap, bool vert, bolt::Colorf outline_color, bolt::Colorf button_color, bolt::Colorf inactive_color, bolt::Colorf start_color, bolt::Colorf end_color)
+        DiscreteSlider(UiElementId ident, vec2 pos, vec2 elem_scale, int elem_count, float elem_gap, bool vert, Colorf outline_color, Colorf button_color, Colorf inactive_color, Colorf start_color, Colorf end_color)
             :
             id(ident),
             position(pos),
@@ -773,20 +773,20 @@ namespace bolt
         Panel* get_panel(UiElementId id);
         DiscreteSlider* get_discrete_slider(UiElementId id);
 
-        TextEditor* get_editor_on_position(bolt::vec2 v);
-        Text_Field* get_text_field_on_position(bolt::vec2 v);
-        Drop_Down_List* get_drop_down_on_position(bolt::vec2 v);
-        TextButton* get_button_on_position(bolt::vec2 v);
-        ImageButton* get_image_button_on_position(bolt::vec2 v);
-        Label* get_label_on_position(bolt::vec2 v);
-        ValuePanel* get_value_panel_on_position(bolt::vec2 v);
-        Panel* get_panel_on_position(bolt::vec2 v);
-        DiscreteSlider* get_discrete_slider_on_position(bolt::vec2 v);
+        TextEditor* get_editor_on_position(vec2 v);
+        Text_Field* get_text_field_on_position(vec2 v);
+        Drop_Down_List* get_drop_down_on_position(vec2 v);
+        TextButton* get_button_on_position(vec2 v);
+        ImageButton* get_image_button_on_position(vec2 v);
+        Label* get_label_on_position(vec2 v);
+        ValuePanel* get_value_panel_on_position(vec2 v);
+        Panel* get_panel_on_position(vec2 v);
+        DiscreteSlider* get_discrete_slider_on_position(vec2 v);
 
         ~UiState();
     };
 
-    void set_text_editor_cursor(MouseState *mouse, bolt::Rectangle text_area, Direction dir);
+    void set_text_editor_cursor(MouseState *mouse, Rectangle text_area, Direction dir);
     void draw_ui_state(RenderContext* render, AssetCatalog *catalog, UiState* state, bool doing_text_input);
 
     void render_text_button(RenderContext* render, const TextButton& button);

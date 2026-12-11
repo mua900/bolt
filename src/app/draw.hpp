@@ -21,7 +21,6 @@ namespace bolt
     // user pipelines
     // user shaders
     // directional lights, area lights
-    // [done] maybe have an option to have an additional render pass for ui and text since you may not want them to be effected by lighting or blend with other geometry
     // maybe a way to do dirty rectangles style of rendering
     // option for dynamicaly resizing the render target
 
@@ -34,6 +33,7 @@ namespace bolt
     {
         int render_width = 0;
         int render_height = 0;
+        float pixels_per_unit = 0;
         SampleCount sample_count = SampleCount1;  // @todo dynamically changing msaa
         bool doLights = false;
         bool doShadows = false; // @todo not implemented
@@ -410,6 +410,10 @@ namespace bolt
         bolt::ivec2 render_size = {};
         bolt::ivec2 window_size = {};
 
+        // scale everything by this value
+        // since we can only scale by this value for a float this is only multiplied when using Draw but not when directly using InstanceData
+        float pixels_per_unit = 0;
+
         // sample count for render and depth targets
         SampleCount sample_count = {};
 
@@ -443,6 +447,10 @@ namespace bolt
         GraphicsPipelineId graphics_instance_texture = {};
         GraphicsPipelineId graphics_light = {};
         GraphicsPipelineId graphics_composition = {};
+
+        // @fix these have the output texture size as parameters which are the dimensions of the swapchain
+        // and the windows are created resizable so these break when you resize the window
+        // recreate them whenever the window is resized or something more efficient depending on how spammy the window resize event is
         GraphicsPipelineId graphics_instance_swapchain = {};
         GraphicsPipelineId graphics_instance_texture_swapchain = {};
 
@@ -689,7 +697,7 @@ namespace bolt
     // convenience
     void draw(RenderContext& render, Draw d, DrawId groupId);
 
-    InstanceData get_instance_data(Draw& d);
+    InstanceData get_instance_data(Draw& d, float pixelsPerUnit);
 
     u16 pack_unorm16(float x, float range);
     float unpack_unorm16(u16 x, float range);

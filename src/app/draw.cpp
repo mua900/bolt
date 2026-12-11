@@ -2250,22 +2250,21 @@ namespace bolt
 
     void draw(RenderContext& render, Draw d, DrawId groupId)
     {
-        InstanceData data = get_instance_data(d);
+        InstanceData data = get_instance_data(d, render.pixels_per_unit);
         queue_draw_group(render, data, groupId);
     }
 
-    InstanceData get_instance_data(Draw& d)
+    InstanceData get_instance_data(Draw& d, float ppu)
     {
         InstanceData data = {};
         data.x = d.position.x;
         data.y = d.position.y;
         data.z = d.position.z;
         data.rotation = d.rotation;
-        data.scale = pack_scale(d.scale);
+        data.scale = pack_scale(d.scale * ppu);
         data.color = colorToHex(d.color);
         data.sourceOffset = pack_unorm16x2(d.sourceOffset);
         data.sourceScale = pack_unorm16x2(d.sourceScale);
-        //data.flags = d.flip;
         return data;
     }
 
