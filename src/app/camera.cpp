@@ -28,12 +28,12 @@ namespace bolt
         return q;
     }
 
-    vec2 get_screen_to_world(vec2 p, Camera cam, ivec2 render_size)
+    vec2 get_screen_to_world(vec2 p, Camera cam, float ppu, ivec2 render_size)
     {
         p = cam.screen_to_world(p);
         p.x -= (float)(render_size.x / 2) / cam.zoom;
         p.y += (float)(render_size.y / 2) / cam.zoom;
-        return p;
+        return p / ppu;
     }
 
 } // namespace

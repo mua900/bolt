@@ -21,7 +21,7 @@ namespace bolt
     // get a camera with identity transform
     Camera init_camera();
 
-    vec2 get_screen_to_world(vec2 p, Camera cam, ivec2 render_size);
+    vec2 get_screen_to_world(vec2 p, Camera cam, float pixels_per_unit, ivec2 render_size);
 
 } // namespace
 
