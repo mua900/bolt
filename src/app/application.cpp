@@ -100,9 +100,9 @@ namespace bolt
 
         // window
         {
-            SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE |
-                                    SDL_WINDOW_HIDDEN;  // show the window after the initialization is complete
-            if (conf.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
+            SDL_WindowFlags flags = SDL_WINDOW_HIDDEN;  // show the window after the initialization is complete, after we load assets which is instantaneous for the example but won't be for a real project that might load a dozen assets on startup
+            if (!conf.fixed_size_window) flags |= SDL_WINDOW_RESIZABLE;
+            if (conf.fullscreen)         flags |= SDL_WINDOW_FULLSCREEN;
             SDL_Window* w = SDL_CreateWindow(conf.name, conf.window_width, conf.window_height, flags);
             if (!w)
             {
@@ -111,6 +111,7 @@ namespace bolt
             }
 
             // minimum aspect ratio of 1 and maximum aspect ratio of 2 default 1.6
+            // maybe put it in config but it isn't that urgent
             SDL_SetWindowAspectRatio(w, 1.0, 2.0);
 
             window = { w };
@@ -123,17 +124,28 @@ namespace bolt
             render.window_size = { conf.window_width, conf.window_height };
         }
 
+        // @todo log for audio, assets etc.
         if (conf.log_init_info)
         {
             const SDL_DisplayMode *display = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
-            log_info("width: %d height: %d, pixel_density: %.2f, refresh_rate: %.2f refresh_rate_numerator: %.2f refresh_rate_denominator: %.2f",
-            	display->w, display->h, display->pixel_density, display->refresh_rate, display->refresh_rate_numerator, display->refresh_rate_denominator
-            );
+            if (display)
+            {
+                log_info("width: %d height: %d, pixel_density: %.2f, refresh_rate: %.2f refresh_rate_numerator: %.2f refresh_rate_denominator: %.2f",
+                	display->w, display->h, display->pixel_density, display->refresh_rate, display->refresh_rate_numerator, display->refresh_rate_denominator
+                );
+            }
+            else
+            {
+                log_error("Couldn't get current display mode: %s", SDL_GetError());
+            }
         }
 
-        if (!audio_player.initialize())
+        if (conf.init_mixer)
         {
-            return false;
+            if (!audio_player.initialize())
+            {
+                return false;
+            }
         }
 
         {
@@ -179,6 +191,7 @@ namespace bolt
             input.keyboard.do_input = true;
         }
 
+        // don't start with no camera
         active_camera = bolt::init_camera();
         render.camera = &active_camera;
 
@@ -193,6 +206,14 @@ namespace bolt
     	quit = false;
 
         SDL_ShowWindow(window.window);
+
+        timeInfo.time = SDL_GetTicksNS();
+        timeInfo.timeSeconds = (double)timeInfo.time / NANOSECONDS_PER_SECOND;
+
+        if (user.update_state)
+        {
+            user.update_state->elapsed = timeInfo.timeSeconds;
+        }
 
         return true;
     }
@@ -308,7 +329,7 @@ namespace bolt
                         if (SDL_GetGamepadID(input.gamepads[i].gamepad) == e.gdevice.which)
                         {
                             SDL_CloseGamepad(input.gamepads[i].gamepad);
-                            input.gamepads[i] = input.gamepads[input.gamepad_count];
+                            input.gamepads[i] = input.gamepads[input.gamepad_count - 1];
                             input.gamepad_count -= 1;
                             break;
                         }
@@ -850,20 +871,23 @@ namespace bolt
     		return;
     	}
 
-    	constexpr int maxIterationsPerFrame = 50;
-        int iterations = 0;
-    	double timeStep = user.update_state->calculateTimeStep();
-        while ((user.update_state->elapsed < timeInfo.timeSeconds + timeInfo.deltaTimeSeconds) && iterations < maxIterationsPerFrame)
-        {
-    		if (user.update_state->fixedUpdate)
-    		{
+		if (user.update_state->fixedUpdate)
+		{
+        	constexpr int maxIterationsPerFrame = 50;
+            int iterations = 0;
+        	double timeStep = user.update_state->calculateTimeStep();
+            double step = timeStep * user.update_state->timeScale;
+            while (user.update_state->elapsed < timeInfo.timeSeconds && iterations < maxIterationsPerFrame)
+            {
     			user.update_state->fixedUpdate(user.userdata, this);
-    		}
-            user.update_state->elapsed += timeStep * user.update_state->timeScale;
-            user.update_state->ticks += 1;
+                user.update_state->elapsed += step;
+                user.update_state->ticks += 1;
 
-            iterations += 1;
-        }
+                iterations += 1;
+            }
+
+            user.update_state->elapsed = clampd(timeInfo.timeSeconds - step * 5, timeInfo.timeSeconds, user.update_state->elapsed);
+		}
 
     	if (user.update_state->update)
     	{

@@ -3,6 +3,8 @@
 namespace bolt
 {
 
+    // you shouldn't be passing this around as argument
+    // capacity isn't a problem since draw groups work like linked lists. It just determines in what sized packs they are drawn and number of draw calls
     DrawUtil draw_util = {};
 
     bool init_draw_util(RenderContext *render)

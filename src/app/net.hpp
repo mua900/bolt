@@ -4,8 +4,9 @@
 #include <SDL3_net/SDL_net.h>
 
 namespace bolt {
+    // @todo
     // SDL net seems to have enough level of abstraction so we might not need to abstract it at all
-    // we could just link it and be done with it
+    // but we can still provide some additional helper code
 } // namespace
 
 #endif // NET_HPP

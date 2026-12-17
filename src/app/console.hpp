@@ -16,7 +16,7 @@ namespace bolt
     struct ApplicationConsole
     {
         String_Builder builder = {};
-        float t = 0;  // 0..1
+        float t = 0;  // 0..1 how open console is sliding from the top
         bool have_focus = false;
         bool is_open = false;
     };
@@ -30,6 +30,7 @@ namespace bolt
 
     void console_update_t();
 
+    // not yet implemented
     void process_command(Application *app, ApplicationConsole *console, String command);
 } // namespace
 

@@ -3,7 +3,7 @@ import argparse
 import os.path
 
 def dump_header(contents : bytes, variable_name : str, file_name : str, directory : Path):
-    with open(directory / file_name, "w") as f:
+    with open(directory / file_name, "w", newline="\n") as f:
         f.write("unsigned char " + variable_name + "[] = {\n")
         fullLines : int = len(contents) // 8
         for line in range(fullLines):

@@ -7,7 +7,6 @@ namespace bolt {
 
     enum class ValueType {
         ZERO = 0,
-        // STRING,
         INTEGER,
         REAL,
         BOOLEAN,
@@ -19,8 +18,6 @@ namespace bolt {
         ValueType type = {};
 
         union {
-            // @todo who stores this?
-            // String string;
             bool boolean;
             s64 integer;
             double real;

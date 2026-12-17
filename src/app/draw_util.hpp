@@ -9,6 +9,7 @@ namespace bolt
     struct DrawUtil
     {
         // solid colored shapes
+        // @note you need your own draw groups if you want textures but if you don't and stick with predefined shapes, this is what library code itself uses and you can use it too.
         DrawId quads = {};
         DrawId circles = {};
         DrawId arrows = {};

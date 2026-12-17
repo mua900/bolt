@@ -38,7 +38,8 @@ namespace bolt
         SampleCount sample_count = SampleCount1;  // @todo dynamically changing msaa
         bool doLights = false;
         bool doShadows = false; // @todo not implemented
-        bool low_power = true;  // prefer the low power gpu on devices with multiple gpus, you can also call SDL_SetHint(SDL_HINT_RENDER_GPU_LOW_POWER, "1") before calling Application.initialize() to achive the same result
+        // prefer the low power gpu on devices with multiple gpus, you can also call SDL_SetHint(SDL_HINT_RENDER_GPU_LOW_POWER, "1") before calling Application.initialize() to achive the same result
+        bool low_power = true;
         bool gpuDebug = false;
     };
 
@@ -253,6 +254,10 @@ namespace bolt
         int offset = 0;
         int capacity = 0;
         int used = 0;  // reset every frame
+
+        // maybe think about a more complicated data structure if there are too many elements in the list
+        // but the assumption is you would somewhat guess how much you need and write the limit according to that
+        // so you probably shouldn't have more than 1 or 2 additional groups linked to the original
         u32 next = 0;
 
         mat4* matrix = {};

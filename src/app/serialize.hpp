@@ -23,13 +23,13 @@ namespace bolt
         {}
     };
 
-
     // ini style text files
     bool serialize_text(const char* outputName, SerializeState& state);
     bool readback_text(const char* fileName, SerializeState* state);
     bool readback_text_mem(const char* data, size_t size, SerializeState* state);
 
     // @todo binary
+    // we need to serialize not only the data but the format of the data as well and this isn't urgent enongh to stop and think about how to do efficiently
 }
 
 #endif // SERIALIZE_HPP

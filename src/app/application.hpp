@@ -221,7 +221,7 @@ namespace bolt
     };
 
     // you should call this before Application::initialize if you want some options to take effect
-    // it enables to user to override some app configuration from the command line
+    // it enables the user to override some app configuration from the command line
     // this takes precedence over application config
     // you can filter the command line manually if you want to filter some options or not call this at all if you don't want to
     void set_command_line(bolt::Application *app, int argc, const char **argv);

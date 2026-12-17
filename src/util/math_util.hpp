@@ -374,22 +374,6 @@ namespace bolt {
 
     // @todo quaternions
 
-    inline float normalize_angle_radians_f(float x) {
-        return std::fmod(x, CONSTANT_TAU);
-    }
-
-    inline float normalize_angle_degrees_f(float x) {
-        return std::fmod(x, 360.0f);
-    }
-
-    inline double normalize_angle_radians(double x) {
-        return std::fmod(x, CONSTANT_TAU);
-    }
-
-    inline double normalize_angle_degrees(double x) {
-        return std::fmod(x, 360.0);
-    }
-
     struct Colorf;
 
     struct Color {
@@ -461,6 +445,7 @@ namespace bolt {
 
     float lerp(float a, float b, float t);
     float clamp(float a, float b, float x);
+    double clampd(double a, double b, double x);
     float smoothstep(float a, float b, float x);
 
     constexpr float radian_to_degree_f(float angle) { return angle * RADIAN_TO_DEGREE_F; }

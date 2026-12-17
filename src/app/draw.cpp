@@ -2217,15 +2217,15 @@ namespace bolt
         DrawGroup& group = render.get_draw_group(groupId);
         if (group.capacity < group.used + 1)
         {
-            // next can never be the first so never 0
+            // next can never be the first so never 0 and it is actually useful as a sentinel for once
             if (group.next != 0)
             {
                 queue_draw_group(render, data, DrawId(groupId.graphics, group.next));
             }
             else
             {
-                DrawId next = render.make_draw_group(groupId.graphics, group.texture, group.capacity);
-                group.next = next.draw;
+                DrawId next = render.make_draw_group_mesh(group.mesh, groupId.graphics, group.texture, group.capacity);
+                render.get_draw_group(groupId).next = next.draw;
                 queue_draw(render, render.get_draw_group(next), data);
             }
         }
@@ -2248,6 +2248,9 @@ namespace bolt
         render.instanceData.mark_full();
     }
 
+    // the main drawing function to use, unless you have pre-packed data and want to micro-optimize or bypass the ppu multiplication.
+    // The person who wrote this code can't think of another reason to not use this over queue_* variants
+    // @fix example is older so it uses queue_* variants.
     void draw(RenderContext& render, Draw d, DrawId groupId)
     {
         InstanceData data = get_instance_data(d, render.pixels_per_unit);

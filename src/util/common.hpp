@@ -58,7 +58,7 @@ namespace bolt
         unsigned long pos = 0;
         unsigned char is_zero = _BitScanReverse64(&pos, x);
         // @note no checking for zero here since we assume non-zero input.
-        return pos;
+        return 63 - pos;
     }
 
     #define POP_COUNT(x)      pop_count(x)
@@ -77,6 +77,12 @@ namespace bolt
 
     #define OFFSETOF(type, field) ((size_t)&(((type*)0)->field))
 
+    #ifdef DEBUG
+        #define ASSERT_DEBUG(x) ASSERT(x)
+    #else
+        #define ASSERT_DEBUG(x)
+    #endif
+
     #define ASSERT(x)   do {    \
             if (!(x)) {             \
                 fprintf(stderr, "-----*****----- Assertion failed at %s:%d   %s\n", __FILE__, __LINE__, #x); \
@@ -87,7 +93,7 @@ namespace bolt
     NORETURN
     void panic(char const* const msg);
 
-    #define NOT_IMPLEMENTED(x) panic(x " not implemeneted");
+    #define NOT_IMPLEMENTED(x) panic(x " not implemented");
 
     int pop_lsb(u64* x);
     int pop_msb(u64* x);
@@ -98,6 +104,11 @@ namespace bolt
     struct BinaryData {
     	u8* data = nullptr;
     	size_t size = 0;
+
+        BinaryData() = default;
+        BinaryData(const BinaryData& other) = delete;
+        void operator=(const BinaryData& other) = delete;
+        BinaryData(BinaryData&& o) noexcept : data(o.data), size(o.size) { o.data = nullptr; o.size = 0; }
 
         ~BinaryData() {
             if (data) {
@@ -128,7 +139,6 @@ namespace bolt
 
     #define MIN(x,y) (((x) > (y)) ? (y) : (x))
     #define MAX(x,y) (((x) > (y)) ? (x) : (y))
-    #define CLAMP(x, lower, upper) (MIN(upper, MAX(x, lower)))
 
     #ifdef _WIN32
         static const char* PathSeparator = "\\";

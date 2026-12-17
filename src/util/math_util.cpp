@@ -358,6 +358,11 @@ namespace bolt
         return (a > x) ? a : (b < x) ? b : x;
     }
 
+    double clampd(double a, double b, double x)
+    {
+        return (a > x) ? a : (b < x) ? b : x;
+    }
+
     float smoothstep(float a, float b, float x)
     {
         float t = bolt::clamp(0, 1, (x - a) / (b - a));
