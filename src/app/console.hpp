@@ -16,8 +16,19 @@ namespace bolt
     struct ApplicationConsole
     {
         String_Builder builder = {};
+        float t = 0;  // 0..1
         bool have_focus = false;
+        bool is_open = false;
     };
+
+    bool is_console_open();
+    bool open_console();
+    bool close_console();
+
+    ApplicationConsole *get_console();
+    void draw_console(RenderContext* render);
+
+    void console_update_t();
 
     void process_command(Application *app, ApplicationConsole *console, String command);
 } // namespace

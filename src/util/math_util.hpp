@@ -12,6 +12,7 @@
 
 namespace bolt {
 
+    float move_towards(float val, float target, float step);
     float snap_value(float val, float bound1, float bound2, float threshold);
 
     enum Direction {

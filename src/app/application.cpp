@@ -343,6 +343,8 @@ namespace bolt
         update_ui_pos();
         timeout();
 
+        console_update_t();
+
     	user_update();
     }
 
@@ -749,6 +751,19 @@ namespace bolt
                 SDL_SetWindowFullscreen(window.window, !is_fullscreen());
                 return true;
             }
+            case SDL_SCANCODE_GRAVE:
+            {
+                if (is_console_open())
+                {
+                    close_console();
+                }
+                else
+                {
+                    open_console();
+                }
+
+                return true;
+            }
         }
 
         return false;
@@ -950,6 +965,8 @@ namespace bolt
         {
             draw_ui_state(&render, &catalog, ui, doing_text_input);
         }
+
+        // draw_console(&render);
 
     	if (user.draw)
     	{

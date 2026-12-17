@@ -3,6 +3,19 @@
 namespace bolt
 {
 
+    float move_towards(float val, float target, float step)
+    {
+        float result = val;
+        if (std::fabs(result - target) < step)
+        {
+            return target;
+        }
+
+        result += (result - target < 0) ? step : -step;
+
+        return result;
+    }
+
     float remap(float x, float old_lower, float old_upper, float new_lower, float new_upper)
     {
         float ratio = (new_upper - new_lower) / (old_upper - old_lower);
