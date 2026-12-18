@@ -364,7 +364,7 @@ namespace bolt
         update_ui_pos();
         timeout();
 
-        console_update_t();
+        console_update_t(timeInfo.deltaTimeSeconds);
 
     	user_update();
     }
@@ -990,12 +990,13 @@ namespace bolt
             draw_ui_state(&render, &catalog, ui, doing_text_input);
         }
 
-        // draw_console(&render);
-
     	if (user.draw)
     	{
     		user.draw(user.userdata, this);
     	}
+
+        // there is no depth buffer attached to swapchain draws so the order matters.
+        draw_console(&render);
 
     	render_present(render, window.window);
     }

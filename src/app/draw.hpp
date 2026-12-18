@@ -454,11 +454,15 @@ namespace bolt
         GraphicsPipelineId graphics_light = {};
         GraphicsPipelineId graphics_composition = {};
 
-        // @fix these have the output texture size as parameters which are the dimensions of the swapchain
-        // and the windows are created resizable so these break when you resize the window
-        // recreate them whenever the window is resized or something more efficient depending on how spammy the window resize event is
+        // @fix these break when you resize the window
         GraphicsPipelineId graphics_instance_swapchain = {};
         GraphicsPipelineId graphics_instance_texture_swapchain = {};
+
+        // draw groups that want to draw on top of everything else
+        // since groups are stored together with graphics pipelines which order they get bound
+        // and used determines in which order things get drawn and what gets drawn on top of what for swapchain which doesn't bind a depth buffer
+        //
+        DArray<DrawGroup> draw_swapchain_top = {};
 
         BucketList<GraphicsPipeline> graphics = {};
 

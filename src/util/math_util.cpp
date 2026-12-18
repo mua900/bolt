@@ -6,7 +6,7 @@ namespace bolt
     float move_towards(float val, float target, float step)
     {
         float result = val;
-        if (std::fabs(result - target) < step)
+        if (std::fabs(result - target) <= step)
         {
             return target;
         }

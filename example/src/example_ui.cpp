@@ -56,8 +56,6 @@ void input(void *user, bolt::Application *app)
 void update(void *user, bolt::Application *app)
 {
     Context *c = (Context*) user;
-
-    bolt::log_info("%d", c->hello);
 }
 
 void draw(void *user, bolt::Application *app)

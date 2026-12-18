@@ -7,6 +7,7 @@
 namespace bolt
 {
     struct Application;
+    struct RenderContext;
 
     struct ConsoleHistory
     {
@@ -28,7 +29,7 @@ namespace bolt
     ApplicationConsole *get_console();
     void draw_console(RenderContext* render);
 
-    void console_update_t();
+    void console_update_t(float dt);
 
     // not yet implemented
     void process_command(Application *app, ApplicationConsole *console, String command);

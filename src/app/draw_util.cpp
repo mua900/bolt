@@ -9,22 +9,44 @@ namespace bolt
 
     bool init_draw_util(RenderContext *render)
     {
-        draw_util.quads = render->make_instance_draw_group(MeshQuad, 32);
-        draw_util.circles = render->make_instance_draw_group(MeshCircle, 32);
-        draw_util.arrows = render->make_instance_draw_group(MeshArrow, 32);
+        draw_util.quads = render->make_instance_draw_group(MeshQuad, 64);
+        draw_util.circles = render->make_instance_draw_group(MeshCircle, 64);
+        draw_util.arrows = render->make_instance_draw_group(MeshArrow, 64);
+
+        draw_util.quads_sw = render->make_unlit_draw_group(MeshQuad, 64);
+        draw_util.circles_sw = render->make_unlit_draw_group(MeshCircle, 64);
+        draw_util.arrows_sw = render->make_unlit_draw_group(MeshArrow, 64);
+
         return true;
     }
 
     void draw_quad(RenderContext *render, bolt::vec2 where, bolt::vec2 size, float rot, Colorf color)
     {
+        draw_quad(render, vec3(where.x, where.y, 0), size, rot, color);
+    }
+
+    void draw_quad(RenderContext *render, bolt::vec3 where, bolt::vec2 size, float rotation, Colorf color)
+    {
         Draw info = {
-            vec3(where.x, where.y, 0),
-            rot,
+            where,
+            rotation,
             vec2(size.x, size.y),
             color
         };
 
         draw(*render, info, draw_util.quads);
+    }
+
+    void draw_quad_sw(RenderContext *render, bolt::vec2 where, bolt::vec2 size, float rotation, Colorf color)
+    {
+        Draw info = {
+            vec3(where.x, where.y, 0),
+            rotation,
+            vec2(size.x, size.y),
+            color
+        };
+
+        draw(*render, info, draw_util.quads_sw);
     }
 
     void draw_circle(RenderContext *render, bolt::vec2 where, float radius, Colorf color)
