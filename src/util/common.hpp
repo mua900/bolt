@@ -34,6 +34,10 @@ constexpr s16 MAX_SIGNED_16_BIT = s16(0x7FFF);
 constexpr s32 MAX_SIGNED_32_BIT = s32(0x7FFFFFFF);
 constexpr s64 MAX_SIGNED_64_BIT = s64(0x7FFFFFFFFFFFFFFF);
 
+constexpr u16 MAX_UNSIGNED_16_BIT = s16(0xFFFF);
+constexpr u32 MAX_UNSIGNED_32_BIT = s32(0xFFFFFFFF);
+constexpr u64 MAX_UNSIGNED_64_BIT = s64(0xFFFFFFFFFFFFFFFF);
+
 constexpr int MAX_INTEGER = int(-1) ^ (1 << (sizeof(int) * 8 - 1));
 
 namespace bolt
