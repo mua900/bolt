@@ -3,8 +3,6 @@
 namespace bolt
 {
 
-    // you shouldn't be passing this around as argument
-    // capacity isn't a problem since draw groups work like linked lists. It just determines in what sized packs they are drawn and number of draw calls
     DrawUtil draw_util = {};
 
     bool init_draw_util(RenderContext *render)
@@ -67,8 +65,8 @@ namespace bolt
         if (diff.x == 0 && diff.y == 0) return;
         float angle = std::atan2(diff.y, diff.x);
         Draw info = {
-            vec3(start.x, start.y, 0),
-            angle,
+            vec3(start.x + diff.x / 2, start.y + diff.y / 2, 0),
+            angle - (float)CONSTANT_HALF_PI,
             vec2(width, diff.magnitude()),
             color
         };
@@ -78,8 +76,11 @@ namespace bolt
 
     void draw_line_angle(RenderContext *render, vec2 start, float angle, float length, float width, Colorf color)
     {
+    	vec2 end = { start.x + std::cos(angle) * length, start.y + std::sin(angle) * length };
+    	vec2 diff = end - start;
+    	if (diff.x == 0 && diff.y == 0) return;
         Draw info = {
-            vec3(start.x, start.y, 0),
+            vec3(start.x + diff.x / 2, start.y + diff.y / 2, 0),
             angle,
             vec2(width, length),
             color
