@@ -303,6 +303,7 @@ namespace bolt
     // returns the existing handle if the asset is already loaded otherwise loads the asset on the fly and returns the handle
     // returns null id if no asset with the given name is found or the asset load fails
     AssetId get_asset(String name, AssetCatalog& catalog);
+    inline AssetId get_asset(const char *name, AssetCatalog& catalog) { return get_asset(String(name), catalog); }
     // useful when iterating through the assets and you already know the index
     AssetId get_asset_at_index(int index, AssetCatalog& catalog);
 

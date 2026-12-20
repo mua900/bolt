@@ -18,20 +18,20 @@ def dump_header(contents : bytes, variable_name : str, file_name : str, director
         f.write("};\n")
         f.write("unsigned int " + variable_name + "_len" + f" = {len(contents)};\n")
 
-def generate_header(file : str, var : str):
+def generate_header(path : Path, directory : Path, var : str):
     # output
-    directory : Path = Path(os.path.normpath(__file__)).parent.parent / "src/bundle"
+    if not directory:
+        directory : Path = Path(os.path.normpath(__file__)).parent.parent / "src/bundle"
     var_name : str = None
     if var:
         var_name = var
     else:
-        path = Path(file)
         var_name = path.stem + "_" + path.suffix[1:]
 
     print(var_name)
 
     data : bytes
-    with open(file, "rb") as f:
+    with open(path, "rb") as f:
         data = f.read()
 
     dump_header(data, var_name, var_name + ".h", directory)
@@ -39,11 +39,13 @@ def generate_header(file : str, var : str):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('-var', type=str)
+    parser.add_argument('-out_dir', type=str)
     parser.add_argument('file', type=str)
 
     args = parser.parse_args()
 
-    generate_header(args.file, args.var)
+    out_dir : Path = Path(args.out_dir) if args.out_dir else None
+    generate_header(Path(args.file), out_dir, args.var)
 
 if __name__ == "__main__":
     main()

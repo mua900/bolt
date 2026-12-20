@@ -18,14 +18,18 @@ def guess_stage(filename : str) -> str:
 
 def main():
     parent : Path = Path(os.path.normpath(__file__)).parent.parent
-    out_shader : Path = parent / "shader" / "binary"
-    out_reflect : Path = parent / "shader" / "reflection"
 
     parser = argparse.ArgumentParser(description="Compile the provided shader and generate it's header files")
     parser.add_argument("shader", type=str, help="Path to shader source")
     parser.add_argument("-stage", type=str, default=None, choices=["vertex", "fragment", "compute"], help="Shader stage name")
+    parser.add_argument("-out_shader", type=str, help="Shader binary output directory")
+    parser.add_argument("-out_header", type=str, help="Header output directory")
+    parser.add_argument("-out_reflect", type=str, help="Shader reflection output directory")
 
     args = parser.parse_args()
+
+    out_shader : Path = args.out_shader if args.out_shader else parent / "shader" / "binary"
+    out_reflect : Path = args.out_reflect if args.out_reflect else parent / "shader" / "reflection"
 
     shader_path : Path = Path(args.shader)
     if not shader_path.exists():
@@ -48,7 +52,8 @@ def main():
     shader_name = shader_path.stem
     for ext in [".spv", ".dxil", ".msl"]:
         out_file : str = f"{shader_name}{ext}"
-        generate_header.generate_header(str(out_shader / out_file), None)
+        generate_header.generate_header(out_shader / out_file, args.out_header, None)
 
 if __name__ == "__main__":
     main()
+

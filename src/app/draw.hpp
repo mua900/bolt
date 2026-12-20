@@ -458,10 +458,11 @@ namespace bolt
         GraphicsPipelineId graphics_instance_swapchain = {};
         GraphicsPipelineId graphics_instance_texture_swapchain = {};
 
+        // @todo is this or just adding a depth buffer to swapchain draws a better idea?
         // draw groups that want to draw on top of everything else
         // since groups are stored together with graphics pipelines which order they get bound
-        // and used determines in which order things get drawn and what gets drawn on top of what for swapchain which doesn't bind a depth buffer
-        //
+        // and used determines in which order things get drawn and what gets drawn on top of what
+        // for swapchain which doesn't bind a depth buffer
         DArray<DrawGroup> draw_swapchain_top = {};
 
         BucketList<GraphicsPipeline> graphics = {};
@@ -571,7 +572,8 @@ namespace bolt
 
         DrawId make_draw_group(GraphicsPipelineId id, Texture texture, int init_size);
         DrawId make_draw_group_mesh(MeshId mesh, GraphicsPipelineId id, Texture texture, int init_size);
-        GraphicsPipelineId make_graphics_pipeline(GraphicsPipelineParameters& params, SDL_GPUShader* vertex, SDL_GPUShader* fragment); // -1 on fail
+        // -1 on fail
+        GraphicsPipelineId make_graphics_pipeline(GraphicsPipelineParameters& params, SDL_GPUShader* vertex, SDL_GPUShader* fragment);
         void set_draw_group_texture(DrawId id, Texture texture);
 
         DrawId make_instance_draw_group(MeshId mesh, int init_size);
