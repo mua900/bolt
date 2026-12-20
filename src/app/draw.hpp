@@ -447,6 +447,9 @@ namespace bolt
         SDL_GPUSampler* sampler = nullptr;
         SDL_GPUSampler* light_sampler = nullptr; // @todo we might not need this
 
+        DArray<GraphicsPipelineId> graphics_render = {};
+        DArray<GraphicsPipelineId> graphics_unlit = {};
+
         GraphicsPipelineId graphics_default = {};
         GraphicsPipelineId graphics_instance = {};
         GraphicsPipelineId graphics_texture = {};

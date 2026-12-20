@@ -164,6 +164,32 @@ namespace bolt
             }
         }
 
+        // user pipelines
+        for (auto graphics : context.graphics_render)
+        {
+            GraphicsPipeline& pipeline = context.graphics.get(graphics);
+            SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipeline.pipeline);
+            for (DrawGroup& group : pipeline.groups)
+            {
+                if (group.used > 0)
+                {
+                    if (pipeline.parameters.input != InputInstance)
+                    {
+                        panic("Invalid vertex input type on graphics pipeline");
+                    }
+
+                    if (group.texture.is_valid())
+                    {
+                        draw_quads_texture(context, group, context.frame.render_pass);
+                    }
+                    else
+                    {
+                        draw_mesh(context, group, context.frame.render_pass, context.instance_buffer, sizeof(InstanceData));
+                    }
+                }
+            }
+        }
+
         context.end_render_pass();
 
         // it is an error to cancel the command buffer after acquiring it. see: SDL_CancelGPUCommandBuffer
@@ -328,7 +354,6 @@ namespace bolt
         return command_buffer ? true : false;
     }
 
-    // @note consistent behaviour between these submit functions would be nice but it's okay since we don't use fences yet
     void RenderContext::submit_command_buffer()
     {
         if (frame.command_buffer)
@@ -2126,6 +2151,7 @@ namespace bolt
             return GRAPHICS_PIPELINE_INVALID;
         }
 
+        // @todo buffers
         GraphicsPipeline graphics_pipeline = GraphicsPipeline(params, pipeline, 0, 0, 0);
 
         return graphics.add(graphics_pipeline);
@@ -2248,9 +2274,6 @@ namespace bolt
         render.instanceData.mark_full();
     }
 
-    // the main drawing function to use, unless you have pre-packed data and want to micro-optimize or bypass the ppu multiplication.
-    // The person who wrote this code can't think of another reason to not use this over queue_* variants
-    // @fix example is older so it uses queue_* variants.
     void draw(RenderContext& render, Draw d, DrawId groupId)
     {
         InstanceData data = get_instance_data(d, render.pixels_per_unit);

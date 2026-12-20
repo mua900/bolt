@@ -47,10 +47,11 @@ namespace bolt
     using AssetFlags = u8;
 
     // by default 0
-    #define ASSET_IS_FOLDER      BIT(0)
-    #define ASSET_IS_OPTIONAL    BIT(1)
-    #define ASSET_IS_LAZY        BIT(2)
-    #define ASSET_IS_FROM_FOLDER BIT(3)
+    #define ASSET_IS_FOLDER       BIT(0)
+    #define ASSET_IS_OPTIONAL     BIT(1)
+    #define ASSET_IS_LAZY         BIT(2)
+    #define ASSET_IS_FROM_FOLDER  BIT(3)
+    #define ASSET_IS_INCOMPATIBLE BIT(4)
 
     struct Asset {
         AssetKind kind = {};

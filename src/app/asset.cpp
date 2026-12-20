@@ -475,15 +475,30 @@ namespace bolt
 
     AssetId get_asset(String name, AssetCatalog& catalog)
     {
+        bool incompatible_found = false;
         int index = 0;
         for (auto& asset : catalog.assets)
         {
             auto asset_name = catalog.catalog.get_string(asset.name);
             if (string_compare(asset_name, name))
             {
+                if (asset.flags & ASSET_IS_INCOMPATIBLE)
+                {
+                    incompatible_found = true;
+                    index += 1;
+                    continue;
+                }
+
                 if (!asset.identifier.is_valid())
                 {
-                    load_asset_at_index(index, catalog);
+                    AssetLoadResult result = load_asset_at_index(index, catalog);
+                    if (result == AssetIncompatible)
+                    {
+                        incompatible_found = true;
+                        asset.flags |= ASSET_IS_INCOMPATIBLE;
+                        index += 1;
+                        continue;
+                    }
                 }
 
                 return catalog.assets[index].identifier;
@@ -492,7 +507,15 @@ namespace bolt
             index += 1;
         }
 
-        log_error("Couldn't find requested asset with name: %.*s", name.size, name.data);
+        if (incompatible_found)
+        {
+            log_error("Found an asset with requested name but it's incompatible: %.*s", name.size, name.data);
+        }
+        else
+        {
+            log_error("Couldn't find requested asset with name: %.*s", name.size, name.data);
+        }
+
         return NullAssetId;
     }
 
@@ -500,13 +523,17 @@ namespace bolt
     {
         if (!catalog.assets.in_bounds(index))
         {
-            log_error("Couldn't load asset: Requested asset index is out of bounds %d", index);
+            log_error("Requested asset index is out of bounds %d", index);
             return NullAssetId;
         }
 
         if (!catalog.assets[index].identifier.is_valid())
         {
-            load_asset_at_index(index, catalog);
+            AssetLoadResult result = load_asset_at_index(index, catalog);
+            if (result == AssetIncompatible)
+            {
+                catalog.assets[index].flags |= ASSET_IS_INCOMPATIBLE;
+            }
         }
 
         return catalog.assets[index].identifier;

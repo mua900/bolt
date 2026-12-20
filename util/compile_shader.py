@@ -66,10 +66,10 @@ def compile_shaders(shaders : List[str], shader_stage : str, directory : Path, r
                     command_reflect = ["spirv-cross", spv_out, "--reflect", "--output", reflect_out]
 
 
-        print(command_spv)
-        print(command_dxil)
-        print(command_msl)
-        print(command_reflect)
+        print("spirv command:", command_spv)
+        print("dxil  command:", command_dxil)
+        print("msl   command:", command_msl)
+        print("reflect command:", command_reflect)
 
         subprocess.run(command_dxil, check=True)
         subprocess.run(command_spv, check=True)
@@ -96,11 +96,12 @@ def main():
         return
 
     directory : Path = Path(args.directory)
+    reflect = Path(args.reflect_dir) if args.reflect_dir else None
 
     if args.vertex:
-        compile_shaders(args.vertex, "vertex", directory, Path(args.reflect_dir))
+        compile_shaders(args.vertex, "vertex", directory, reflect)
     if args.fragment:
-        compile_shaders(args.fragment, "fragment", directory, Path(args.reflect_dir))
+        compile_shaders(args.fragment, "fragment", directory, reflect)
 
     if not (args.vertex or args.fragment):
         print("Please provide shaders to compile")

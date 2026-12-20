@@ -1,9 +1,9 @@
 image file TestImg image/test.png
 font file TestFont font/Fira_Sans/FiraSans-Regular.ttf
 
-shader Vertex shader/vertex.dxil
-shader Vertex shader/vertex.spv
-shader Vertex shader/vertex.msl
-shader Fragment shader/fragment.dxil
-shader Fragment shader/fragment.spv
-shader Fragment shader/fragment.msl
+shader Vertex shader/binary/vertex_instance.dxil
+shader Vertex shader/binary/vertex_instance.spv
+shader Vertex shader/binary/vertex_instance.msl
+shader Fragment shader/binary/fragment_texture.dxil
+shader Fragment shader/binary/fragment_texture.spv
+shader Fragment shader/binary/fragment_texture.msl
