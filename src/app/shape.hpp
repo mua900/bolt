@@ -118,11 +118,6 @@ namespace bolt
         } data = {};
     };
 
-    struct ShapeData
-    {
-        BucketList<Shape> shapes = {};
-    };
-
 } // namespace
 
 #endif // SHAPE_HPP

@@ -9,7 +9,6 @@
 #include "camera.hpp"
 #include "action_set.hpp"
 #include "editor.hpp"
-#include "shape.hpp"
 #include "command_line.hpp"
 #include "console.hpp"
 
@@ -63,9 +62,6 @@ namespace bolt
 
     	UpdateState* update_state = {};
 
-        // if you want to do something before a window is created and want to avoid a long load with a blank window
-        // you can do that before calling application.initialize()
-
     	// called once after SDL and everything is initialized
     	InitCallback init = nullptr;
     	// called with an event before application tries to process it itself
@@ -108,7 +104,6 @@ namespace bolt
         AssetInitConfig asset = {};
     };
 
-    // call this to get default values
     InitConfiguration get_default_init_configuration();
 
     typedef u32 UiStateId;
@@ -129,8 +124,6 @@ namespace bolt
         UiStateId active_ui_state = 0;
 
         TimeInfo timeInfo = {};
-
-        ShapeData shape_data = {};
 
         DArray<Event_Timeout> events = {};
 

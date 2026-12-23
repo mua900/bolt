@@ -308,28 +308,31 @@ namespace bolt
             return;
         }
 
-        GraphicsPipeline& pipelineInstanceSwapchain = context.graphics.get(context.graphics_instance_swapchain);
-        if (pipelineInstanceSwapchain.groups.size() > 0)
+        for (int i = 0; i < context.num_draw_layers; i++)
         {
-            SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceSwapchain.pipeline);
-            for (DrawGroup& group : pipelineInstanceSwapchain.groups)
+            GraphicsPipeline& pipelineInstanceSwapchain = context.graphics.get(context.draw_layers[i].graphics_instance_swapchain);
+            if (pipelineInstanceSwapchain.groups.size() > 0)
             {
-                if (group.used > 0)
+                SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceSwapchain.pipeline);
+                for (DrawGroup& group : pipelineInstanceSwapchain.groups)
                 {
-                    draw_mesh(context, group, context.frame.unlit_pass, context.instance_buffer, sizeof(InstanceData));
+                    if (group.used > 0)
+                    {
+                        draw_mesh(context, group, context.frame.unlit_pass, context.instance_buffer, sizeof(InstanceData));
+                    }
                 }
             }
-        }
 
-        GraphicsPipeline& pipelineInstanceTextureSwapchain = context.graphics.get(context.graphics_instance_texture_swapchain);
-        if (pipelineInstanceTextureSwapchain.groups.size() > 0)
-        {
-            SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceTextureSwapchain.pipeline);
-            for (DrawGroup& group : pipelineInstanceTextureSwapchain.groups)
+            GraphicsPipeline& pipelineInstanceTextureSwapchain = context.graphics.get(context.draw_layers[i].graphics_instance_texture_swapchain);
+            if (pipelineInstanceTextureSwapchain.groups.size() > 0)
             {
-                if (group.used > 0)
+                SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceTextureSwapchain.pipeline);
+                for (DrawGroup& group : pipelineInstanceTextureSwapchain.groups)
                 {
-                    draw_quads_texture(context, group, context.frame.unlit_pass);
+                    if (group.used > 0)
+                    {
+                        draw_quads_texture(context, group, context.frame.unlit_pass);
+                    }
                 }
             }
         }
@@ -874,13 +877,10 @@ namespace bolt
             return false;
         }
 
-        SDL_GPUTextureFormat swapchain_format = SDL_GetGPUSwapchainTextureFormat(render->device, window);
-
         GraphicsPipelineParameters pipeline_parameters = get_default_graphics_pipeline_parameters();
         GraphicsPipelineParameters pipeline_parameters_instance = get_default_graphics_pipeline_parameters();
         GraphicsPipelineParameters pipeline_parameters_light = get_default_graphics_pipeline_parameters();
         GraphicsPipelineParameters pipeline_parameters_composition = get_default_graphics_pipeline_parameters();
-        GraphicsPipelineParameters pipeline_parameters_instance_swapchain = get_default_graphics_pipeline_parameters();
 
         pipeline_parameters.depth_format = DepthFormat;
         pipeline_parameters_instance.depth_format = DepthFormat;
@@ -891,9 +891,6 @@ namespace bolt
 
         pipeline_parameters_composition.format = SDL_GetGPUSwapchainTextureFormat(render->device, window);
         pipeline_parameters_composition.input = InputComposition;
-
-        pipeline_parameters_instance_swapchain.input = InputInstance;
-        pipeline_parameters_instance_swapchain.format = swapchain_format;
 
         SDL_GPUGraphicsPipeline* pipeline = create_gpu_graphics_pipeline(&pipeline_parameters, render, shaders.vertex, shaders.fragment);
         if (!pipeline)
@@ -918,21 +915,6 @@ namespace bolt
 
         SDL_GPUGraphicsPipeline* pipeline_instance_texture = create_gpu_graphics_pipeline(&pipeline_parameters_instance, render, shaders.vertexInstance, shaders.fragmentTexture);
         if (!pipeline_instance_texture)
-        {
-            log_error("Failed to create graphics pipeline: %s", SDL_GetError());
-            return false;
-        }
-
-
-        SDL_GPUGraphicsPipeline* pipeline_instance_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragment);
-        if (!pipeline_instance_swapchain)
-        {
-            log_error("Failed to create graphics pipeline: %s", SDL_GetError());
-            return false;
-        }
-
-        SDL_GPUGraphicsPipeline* pipeline_instance_texture_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, render, shaders.vertexInstance, shaders.fragmentTexture);
-        if (!pipeline_instance_texture_swapchain)
         {
             log_error("Failed to create graphics pipeline: %s", SDL_GetError());
             return false;
@@ -1151,8 +1133,6 @@ namespace bolt
         render->graphics_instance_texture = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance, pipeline_instance_texture, true, true));
         render->graphics_light = render->graphics.add(GraphicsPipeline(pipeline_parameters_light, pipeline_light, true, true));
         render->graphics_composition = render->graphics.add(GraphicsPipeline(pipeline_parameters_composition, pipeline_composition, true, false));
-        render->graphics_instance_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_swapchain, true, true));
-        render->graphics_instance_texture_swapchain = render->graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_texture_swapchain, true, true));
         render->vertex_buffer = render->buffers.add(GPUBuffer(vertex_buffer, GPUBufferVertex, InitVertexBufferSize, false));
         render->index_buffer = render->buffers.add(GPUBuffer(index_buffer, GPUBufferIndex, InitIndexBufferSize, false));
         render->vertex_instance_buffer = render->buffers.add(GPUBuffer(vertex_instance_buffer, GPUBufferVertex, InitVertexBufferSize, false));
@@ -1172,6 +1152,12 @@ namespace bolt
         render->light_transfer_buffer = { light_transfer_buffer, transferInfo.size };
         render->doLighting = conf->doLights;
         render->doShadows = conf->doShadows;
+
+        for (int i = 0; i < conf->num_draw_layers; i++)
+        {
+            int layer = render->push_draw_layer(window, &shaders);
+            if (layer == -1) return false;
+        }
 
         if (!render->upload_common_mesh_data())
         {
@@ -2055,6 +2041,44 @@ namespace bolt
         return Texture(textures.replace(old.index, tex), tex.mip_levels);
     }
 
+    int RenderContext::push_draw_layer(SDL_Window *window, DefaultShaders *shaders)
+    {
+        if (num_draw_layers == DRAW_LAYER_COUNT_MAX)
+        {
+            return -1;
+        }
+
+        // @todo recreate all these when the swapchain format changes
+        SDL_GPUTextureFormat swapchain_format = SDL_GetGPUSwapchainTextureFormat(this->device, window);
+
+        int r = num_draw_layers;
+        GraphicsPipelineParameters pipeline_parameters_instance_swapchain = get_default_graphics_pipeline_parameters();
+        pipeline_parameters_instance_swapchain.input = InputInstance;
+        pipeline_parameters_instance_swapchain.format = swapchain_format;
+
+        SDL_GPUGraphicsPipeline* pipeline_instance_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, this, shaders->vertexInstance, shaders->fragment);
+        if (!pipeline_instance_swapchain)
+        {
+            log_error("Failed to create graphics pipeline: %s", SDL_GetError());
+            return -1;
+        }
+
+        SDL_GPUGraphicsPipeline* pipeline_instance_texture_swapchain = create_gpu_graphics_pipeline(&pipeline_parameters_instance_swapchain, this, shaders->vertexInstance, shaders->fragmentTexture);
+        if (!pipeline_instance_texture_swapchain)
+        {
+            SDL_ReleaseGPUGraphicsPipeline(this->device, pipeline_instance_swapchain);
+            log_error("Failed to create graphics pipeline: %s", SDL_GetError());
+            return -1;
+        }
+
+        draw_layers[r].graphics_instance_swapchain = graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_swapchain, true, true));
+        draw_layers[r].graphics_instance_texture_swapchain = graphics.add(GraphicsPipeline(pipeline_parameters_instance_swapchain, pipeline_instance_texture_swapchain, true, true));
+
+        num_draw_layers += 1;
+
+        return r;
+    }
+
     void RenderContext::destroy_texture(Texture& handle)
     {
         if (handle.is_valid())
@@ -2088,14 +2112,16 @@ namespace bolt
         return make_draw_group_mesh(mesh, graphics_instance_texture, texture, init_size);
     }
 
-    DrawId RenderContext::make_unlit_draw_group(MeshId mesh, int init_size)
+    DrawId RenderContext::make_unlit_draw_group(MeshId mesh, int init_size, int layer)
     {
-        return make_draw_group_mesh(mesh, graphics_instance_swapchain, TEXTURE_INVALID, init_size);
+        ASSERT(layer < num_draw_layers);
+        return make_draw_group_mesh(mesh, draw_layers[layer].graphics_instance_swapchain, TEXTURE_INVALID, init_size);
     }
 
-    DrawId RenderContext::make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size)
+    DrawId RenderContext::make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size, int layer)
     {
-        return make_draw_group_mesh(mesh, graphics_instance_texture_swapchain, texture, init_size);
+        ASSERT(layer < num_draw_layers);
+        return make_draw_group_mesh(mesh, draw_layers[layer].graphics_instance_texture_swapchain, texture, init_size);
     }
 
     void RenderContext::set_draw_group_texture(DrawId id, Texture texture)
@@ -2104,24 +2130,24 @@ namespace bolt
         group.texture = texture;
     }
 
-    DrawId RenderContext::make_draw_group(GraphicsPipelineId id, Texture texture, int size)
+    DrawId RenderContext::make_draw_group(GraphicsPipelineId id, Texture texture, int init_size)
     {
-        return make_draw_group_mesh(MeshQuad, id, texture, size);
+        return make_draw_group_mesh(MeshQuad, id, texture, init_size);
     }
 
-    DrawId RenderContext::make_draw_group_mesh(MeshId mesh, GraphicsPipelineId id, Texture texture, int size)
+    DrawId RenderContext::make_draw_group_mesh(MeshId mesh, GraphicsPipelineId id, Texture texture, int init_size)
     {
         GraphicsPipeline& pipeline = graphics.get(id);
         DrawGroup group = {};
         group.texture = texture;
         group.mesh = mesh;
         group.offset = next_offset;
-        group.capacity = size;
+        group.capacity = init_size;
         group.used = 0;
 
         next_offset += group.capacity;
 
-        u32 newsize = group.offset + size;
+        u32 newsize = group.offset + init_size;
 
         size_t memory_req = newsize * sizeof(InstanceData);
 

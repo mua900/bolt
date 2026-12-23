@@ -768,7 +768,8 @@ namespace bolt
     bool ImageButton::make_draw_group(RenderContext *render)
     {
         if (!image.is_valid()) return false;
-        draw_id = render->make_draw_group(render->graphics_instance_texture_swapchain, image, 1);
+        ASSERT(render->num_draw_layers > 0);
+        draw_id = render->make_draw_group(render->draw_layers[0].graphics_instance_texture_swapchain, image, 1);
         if (!draw_id.is_valid()) return false;
         return true;
     }

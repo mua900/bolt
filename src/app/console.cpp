@@ -3,10 +3,24 @@
 
 namespace bolt
 {
+
+    struct ConsoleHistory
+    {
+        DArray<StringReference> command_history = {};
+    };
+
     ApplicationConsole appConsole = {};
+    DrawId console_draw = {};
 
     const float ConsoleOpenScreenArea = 0.7f;
     const float ConsoleTextArea = 0.1f; // @todo
+
+    bool init_console(RenderContext *render)
+    {
+        console_draw = render->make_unlit_draw_group(MeshQuad, 32, 1);
+        if (!console_draw.is_valid()) return false;
+        return true;
+    }
 
     bool is_console_open()
     {
@@ -42,14 +56,12 @@ namespace bolt
         if (appConsole.t != 0.0f)
         {
             float height = (float)render->render_size.y * ConsoleOpenScreenArea;
-            draw_quad_sw(
-                render,
+            Draw info = make_draw_info(
                 vec2(0, (render->render_size.y - height * appConsole.t) / 2),
                 vec2(render->render_size.x, height),
-                0,
                 Colorf(0.6f, 0.3f, 0.3f, 1.0f)
             );
-
+            draw(*render, info, console_draw);
         }
     }
 

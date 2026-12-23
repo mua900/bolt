@@ -22,6 +22,7 @@ namespace bolt {
         }
     };
 
+    #define DRAWID_GRAPHICS_TOP -1
     struct DrawId
     {
         u32 graphics = 0;

@@ -36,6 +36,7 @@ namespace bolt
         conf.render.render_height = DefaultWindowHeight;
         conf.render.pixels_per_unit = 1;
         conf.render.sample_count = SampleCount1;
+        conf.render.num_draw_layers = 2;
     	conf.render.gpuDebug = false;
     	conf.render.doLights = false;
     	conf.render.doShadows = false;
@@ -100,7 +101,9 @@ namespace bolt
 
         // window
         {
-            SDL_WindowFlags flags = SDL_WINDOW_HIDDEN;  // show the window after the initialization is complete, after we load assets which is instantaneous for the example but won't be for a real project that might load a dozen assets on startup
+            // show the window after the initialization is complete,
+            // after we load assets which is instantaneous for the example but won't be for a real project that might load a dozen assets on startup
+            SDL_WindowFlags flags = SDL_WINDOW_HIDDEN;
             if (!conf.fixed_size_window) flags |= SDL_WINDOW_RESIZABLE;
             if (conf.fullscreen)         flags |= SDL_WINDOW_FULLSCREEN;
             SDL_Window* w = SDL_CreateWindow(conf.name, conf.window_width, conf.window_height, flags);
@@ -176,6 +179,8 @@ namespace bolt
             log_error("Couldn't init draw utils");
             return false;
         }
+
+        if (!init_console(&render)) return false;
 
         if (!load_assets())
         {
@@ -471,7 +476,8 @@ namespace bolt
             return false;
         }
 
-        // the size can actually change when we are trying to load assets since folder references will expand and include arbitrary amount of files
+        // the size can actually change when we are trying to load assets since folder references
+        // will expand and include an arbitrary amount of files
         // so save the amount we need to iterate
         int count = catalog.assets.count();
         for (int i = 0; i < count; i++)
@@ -485,6 +491,7 @@ namespace bolt
                     SCOPE_STRING(asset_name, name);
                     if (!(catalog.assets[i].flags & ASSET_IS_OPTIONAL)) {
                         log_error("Couldn't load asset %s", name);
+                        catalog.path.free_buffer();
                         return false;
                     }
                     else {

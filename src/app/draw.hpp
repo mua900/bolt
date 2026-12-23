@@ -21,11 +21,7 @@ namespace bolt
     // user pipelines
     // user shaders
     // directional lights, area lights
-    // maybe a way to do dirty rectangles style of rendering
     // option for dynamicaly resizing the render target
-
-    // optimize per frame gpu uploads: currently all graphics pipelines marked with requiring per frame data upload everything every frame
-    // maybe they could instead try to reduce that
 
     struct RenderContext;
 
@@ -36,12 +32,17 @@ namespace bolt
         // this could be per draw group or move to graphics pipeline
         float pixels_per_unit = 0;
         SampleCount sample_count = SampleCount1;  // @todo dynamically changing msaa
+        int num_draw_layers = 0; // number of layers to create at initialization
         bool doLights = false;
         bool doShadows = false; // @todo not implemented
         // prefer the low power gpu on devices with multiple gpus, you can also call SDL_SetHint(SDL_HINT_RENDER_GPU_LOW_POWER, "1") before calling Application.initialize() to achive the same result
         bool low_power = true;
         bool gpuDebug = false;
     };
+
+    // A note on coordinate space:
+	// 0, 0 is at the center of the screen if camera is at 0, 0.
+	// x is right, y is up, z points into the screen (left handed, y up)
 
     const Colorf ClearColorDefault = Colorf(0.5, 0.6, 0.8);
     const Colorf LightClearColorDefault = Colorf(0, 0, 0);
@@ -275,7 +276,9 @@ namespace bolt
     };
 
     Draw make_draw_info(vec3 pos, vec2 scale);
+    inline Draw make_draw_info(vec2 pos, vec2 scale) { return make_draw_info(pos.v3(0), scale); }
     Draw make_draw_info(vec3 pos, vec2 scale, Colorf color);
+    inline Draw make_draw_info(vec2 pos, vec2 scale, Colorf color) { return make_draw_info(pos.v3(0), scale, color); }
     Draw make_draw_info(vec3 pos, float rot, vec2 scale, Colorf color);
 
     enum VertexInputType
@@ -396,10 +399,6 @@ namespace bolt
         SDL_GPUCopyPass* copy_pass = nullptr;
     };
 
-    // A note on coordinate space:
-	// 0, 0 is at the center of the screen if camera is at 0, 0.
-	// x is right, y is up, z points into the screen (left handed, y up)
-
     struct DefaultShaders
     {
         SDL_GPUShader* vertex = {};
@@ -411,6 +410,8 @@ namespace bolt
         SDL_GPUShader* vertexComposition = {};
         SDL_GPUShader* fragmentComposition = {};
     };
+
+    #define DRAW_LAYER_COUNT_MAX 8
 
     struct RenderContext {
         bolt::ivec2 render_size = {};
@@ -457,16 +458,15 @@ namespace bolt
         GraphicsPipelineId graphics_light = {};
         GraphicsPipelineId graphics_composition = {};
 
-        // @fix these break when you resize the window
-        GraphicsPipelineId graphics_instance_swapchain = {};
-        GraphicsPipelineId graphics_instance_texture_swapchain = {};
+        struct DrawLayer
+        {
+            // @fix these break when you resize the window
+            GraphicsPipelineId graphics_instance_swapchain = {};
+            GraphicsPipelineId graphics_instance_texture_swapchain = {};
+        };
 
-        // @todo is this or just adding a depth buffer to swapchain draws a better idea?
-        // draw groups that want to draw on top of everything else
-        // since groups are stored together with graphics pipelines which order they get bound
-        // and used determines in which order things get drawn and what gets drawn on top of what
-        // for swapchain which doesn't bind a depth buffer
-        DArray<DrawGroup> draw_swapchain_top = {};
+        DrawLayer draw_layers[DRAW_LAYER_COUNT_MAX] = {};
+        int num_draw_layers = 0;
 
         BucketList<GraphicsPipeline> graphics = {};
 
@@ -546,6 +546,8 @@ namespace bolt
         Texture add_texture(GPUTexture& tex);
         Texture replace_texture(GPUTexture& tex, Texture old);
 
+        int push_draw_layer(SDL_Window* window, DefaultShaders *shaders);
+
         // releases the texture and writes null to handle
         void destroy_texture(Texture& handle);
         bool load_gpu_texture(const char* path, Texture& texture);
@@ -581,8 +583,8 @@ namespace bolt
 
         DrawId make_instance_draw_group(MeshId mesh, int init_size);
         DrawId make_texture_draw_group(MeshId mesh, Texture texture, int init_size);
-        DrawId make_unlit_draw_group(MeshId mesh, int init_size);
-        DrawId make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size);
+        DrawId make_unlit_draw_group(MeshId mesh, int init_size, int layer);
+        DrawId make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size, int layer);
 
         MeshId make_mesh(MeshInstanceData& mesh);
 
@@ -699,14 +701,13 @@ namespace bolt
 
     // user functions
     void queue_draw_mesh(RenderContext& render, MeshDraw& draw);
-    // returns false if there is no space left in the group buffer
     void queue_draw_group(RenderContext& render, InstanceData& data, DrawId groupId);
 
     // render text to a texture and return it
     Texture render_text(RenderContext& render, String text, Font font, bolt::Color color);
     // update the text string
     bool update_text_texture(RenderContext& render, Texture& texture, String text, Font font, bolt::Color color);
-    // create a text object containing the texture string etc.
+    // create a text object containing the texture string
     Text create_text(RenderContext& render, String text, Font font, bolt::Color color);
 
     // convenience

@@ -9,11 +9,6 @@ namespace bolt
     struct Application;
     struct RenderContext;
 
-    struct ConsoleHistory
-    {
-        DArray<StringReference> command_history = {};
-    };
-
     struct ApplicationConsole
     {
         String_Builder builder = {};
@@ -21,6 +16,8 @@ namespace bolt
         bool have_focus = false;
         bool is_open = false;
     };
+
+    bool init_console(RenderContext *render);
 
     bool is_console_open();
     bool open_console();
