@@ -18,12 +18,12 @@ namespace bolt
         return true;
     }
 
-    void draw_quad(RenderContext *render, bolt::vec2 where, bolt::vec2 size, float rot, Colorf color)
+    void draw_quad(RenderContext *render, vec2 where, vec2 size, float rot, Colorf color)
     {
         draw_quad(render, vec3(where.x, where.y, 0), size, rot, color);
     }
 
-    void draw_quad(RenderContext *render, bolt::vec3 where, bolt::vec2 size, float rotation, Colorf color)
+    void draw_quad(RenderContext *render, vec3 where, vec2 size, float rotation, Colorf color)
     {
         Draw info = {
             where,
@@ -35,7 +35,7 @@ namespace bolt
         draw(*render, info, draw_util.quads);
     }
 
-    void draw_quad_sw(RenderContext *render, bolt::vec2 where, bolt::vec2 size, float rotation, Colorf color)
+    void draw_quad_sw(RenderContext *render, vec2 where, vec2 size, float rotation, Colorf color)
     {
         Draw info = {
             vec3(where.x, where.y, 0),
@@ -47,7 +47,7 @@ namespace bolt
         draw(*render, info, draw_util.quads_sw);
     }
 
-    void draw_circle(RenderContext *render, bolt::vec2 where, float radius, Colorf color)
+    void draw_circle(RenderContext *render, vec2 where, float radius, Colorf color)
     {
         Draw info = {
             vec3(where.x, where.y, 0),
@@ -89,7 +89,7 @@ namespace bolt
         draw(*render, info, draw_util.quads);
     }
 
-    void draw_arrow(RenderContext *render, bolt::vec2 start, bolt::vec2 end, float width, Colorf color)
+    void draw_arrow(RenderContext *render, vec2 start, vec2 end, float width, Colorf color)
     {
         vec2 diff = end - start;
         if (diff.x == 0 && diff.y == 0) return;
@@ -104,7 +104,7 @@ namespace bolt
         draw(*render, info, draw_util.arrows);
     }
 
-    void draw_arrow_angle(RenderContext *render, bolt::vec2 start, float angle, float length, float width, Colorf color)
+    void draw_arrow_angle(RenderContext *render, vec2 start, float angle, float length, float width, Colorf color)
     {
         Draw info = {
             vec3(start.x, start.y, 0),

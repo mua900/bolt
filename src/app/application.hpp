@@ -184,17 +184,15 @@ namespace bolt
         bool is_minimized() const;
         bool is_maximized() const;
         bool is_fullscreen() const;
-        bolt::vec2 get_window_size() const;
+        vec2 get_window_size() const;
     private:
-        bool init_render(bool enableDebug);
-
     	bool load_assets();
         bool reload_assets(); // @todo not implemented
 
     	void user_update();
 
         void timeout();
-        void update_ui_state(bolt::vec2 window_size);
+        void update_ui_state(vec2 window_size);
         void update_ui_pos();
 
         bool on_mouse_down();
@@ -217,7 +215,7 @@ namespace bolt
     // it enables the user to override some app configuration from the command line
     // this takes precedence over application config
     // you can filter the command line manually if you want to filter some options or not call this at all if you don't want to
-    void set_command_line(bolt::Application *app, int argc, const char **argv);
+    void set_command_line(Application *app, int argc, const char **argv);
 
     void get_base_path(String_Builder& builder);
     void get_pref_path(String_Builder& builder, const char *org, const char *app);

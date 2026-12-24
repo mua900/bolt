@@ -594,8 +594,8 @@ namespace bolt
 
         render->device = device;
 
-        bolt::mat4 orthographic = bolt::orthographic_projection_matrix(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
-        bolt::mat4 camera = bolt::camera_matrix(bolt::vec2(0, 0), bolt::vec2(1,1));
+        mat4 orthographic = orthographic_projection_matrix(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
+        mat4 camera = camera_matrix(vec2(0, 0), vec2(1,1));
         mat4mul(&render->mvp, &orthographic, &camera);
 
         return true;
@@ -1153,7 +1153,8 @@ namespace bolt
         render->doLighting = conf->doLights;
         render->doShadows = conf->doShadows;
 
-        for (int i = 0; i < conf->num_draw_layers; i++)
+        int n_draw_layer = min(max(conf->num_draw_layers, 2), DRAW_LAYER_COUNT_MAX);
+        for (int i = 0; i < n_draw_layer; i++)
         {
             int layer = render->push_draw_layer(window, &shaders);
             if (layer == -1) return false;
@@ -1204,11 +1205,11 @@ namespace bolt
         return true;
     }
 
-    bolt::mat4 RenderContext::get_projection_matrix(int width, int height) const
+    mat4 RenderContext::get_projection_matrix(int width, int height) const
     {
         float half_width = width/2;
         float half_height = height/2;
-        return bolt::orthographic_projection_matrix(-half_width, half_width, -half_height, half_height, 0, 1);
+        return orthographic_projection_matrix(-half_width, half_width, -half_height, half_height, 0, 1);
     }
 
     void RenderContext::set_mvp(mat4* mat, DrawMatrixUsage usage, int width, int height)
@@ -1222,34 +1223,34 @@ namespace bolt
         {
             case MatrixDontUse:
             {
-                bolt::mat4 projection = get_projection_matrix(width, height);
+                mat4 projection = get_projection_matrix(width, height);
 
                 vec2 cpos = camera ? camera->position : vec2(0,0);
                 vec2 cscale = camera ? vec2(camera->zoom, camera->zoom) : vec2(1,1);
 
-                bolt::mat4 cameraMatrix = bolt::camera_matrix(cpos, cscale);
+                mat4 cameraMatrix = camera_matrix(cpos, cscale);
                 mat4mul(&mvp, &projection, &cameraMatrix);
 
-                SDL_PushGPUVertexUniformData(frame.command_buffer, 0, &mvp, sizeof(bolt::mat4));
+                SDL_PushGPUVertexUniformData(frame.command_buffer, 0, &mvp, sizeof(mat4));
                 break;
             }
             case MatrixIsModel:
             {
-                bolt::mat4 projection = get_projection_matrix(width, height);
+                mat4 projection = get_projection_matrix(width, height);
 
                 vec2 cpos = camera ? camera->position : vec2(0,0);
                 vec2 cscale = camera ? vec2(camera->zoom, camera->zoom) : vec2(1,1);
 
-                bolt::mat4 cameraMatrix = bolt::camera_matrix(cpos, cscale);
+                mat4 cameraMatrix = camera_matrix(cpos, cscale);
                 mat4mul(&mvp, &cameraMatrix, mat);
                 mat4mul(&mvp, &projection, &mvp);
 
-                SDL_PushGPUVertexUniformData(frame.command_buffer, 0, &mvp, sizeof(bolt::mat4));
+                SDL_PushGPUVertexUniformData(frame.command_buffer, 0, &mvp, sizeof(mat4));
                 break;
             }
             case MatrixIsMVP:
             {
-                SDL_PushGPUVertexUniformData(frame.command_buffer, 0, mat, sizeof(bolt::mat4));
+                SDL_PushGPUVertexUniformData(frame.command_buffer, 0, mat, sizeof(mat4));
                 break;
             }
         }
@@ -2546,7 +2547,7 @@ namespace bolt
         return render_text_surface_solid(text, font, color);
     }
 
-    bool update_text_texture(RenderContext& render, Texture& texture, String text, Font font, bolt::Color color)
+    bool update_text_texture(RenderContext& render, Texture& texture, String text, Font font, Color color)
     {
         SDL_Surface *surface = render_text_surface(text, font, color);
         if (!surface)
@@ -2557,7 +2558,7 @@ namespace bolt
         return render.upload_surface_to_texture(surface, texture);
     }
 
-    Texture render_text(RenderContext& render, String text, Font font, bolt::Color color) {
+    Texture render_text(RenderContext& render, String text, Font font, Color color) {
         SDL_Surface *surface = render_text_surface(text, font, color);
         if (!surface) return TEXTURE_INVALID;
         Texture texture = {};
@@ -2569,7 +2570,7 @@ namespace bolt
         return texture;
     }
 
-    Text create_text(RenderContext& render, String text, Font font, bolt::Color color)
+    Text create_text(RenderContext& render, String text, Font font, Color color)
     {
         Texture texture = render_text(render, text, font, color);
         if (!texture.is_valid()) return Text();
@@ -2730,7 +2731,7 @@ namespace bolt
 
     u16 pack_unorm16(float x, float range)
     {
-        x = bolt::clamp(0, range, x);
+        x = clamp(0, range, x);
         x /= range;
         u16 rx = u16(x * float(0xffff) + 0.5f);
         return rx;
@@ -2744,8 +2745,8 @@ namespace bolt
 
     u32 pack_unorm16x2(vec2 v)
     {
-        v.x = bolt::clamp(0, 1, v.x);
-        v.y = bolt::clamp(0, 1, v.y);
+        v.x = clamp(0, 1, v.x);
+        v.y = clamp(0, 1, v.y);
         u32 rx = u32(v.x * float(0xFFFF) + 0.5f) & 0xffff;
         u32 ry = u32(v.y * float(0xFFFF) + 0.5f) << 16;
 

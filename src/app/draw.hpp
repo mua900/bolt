@@ -32,7 +32,7 @@ namespace bolt
         // this could be per draw group or move to graphics pipeline
         float pixels_per_unit = 0;
         SampleCount sample_count = SampleCount1;  // @todo dynamically changing msaa
-        int num_draw_layers = 0; // number of layers to create at initialization
+        int num_draw_layers = 0; // number of layers to create at initialization (minimum 2, maximum DRAW_LAYER_COUNT_MAX)
         bool doLights = false;
         bool doShadows = false; // @todo not implemented
         // prefer the low power gpu on devices with multiple gpus, you can also call SDL_SetHint(SDL_HINT_RENDER_GPU_LOW_POWER, "1") before calling Application.initialize() to achive the same result
@@ -56,7 +56,7 @@ namespace bolt
     const TextureFormat RenderFormat = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     const TextureFormat DepthFormat = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
 
-    static const auto DEBUG_COLOR = bolt::Colorf(0.6, 0.5, 0.4, 1.0);
+    static const auto DEBUG_COLOR = Colorf(0.6, 0.5, 0.4, 1.0);
 
     using Viewport = SDL_GPUViewport;
 
@@ -87,13 +87,13 @@ namespace bolt
     const int VBufferDescriptionCountInstance = 2;
     const int VBufferDescriptionCountLight = 2;
     const int VBufferDescriptionCountComposition = 1;
-    const int VBufferDescriptionCountMax = bolt::max(bolt::max(VBufferDescriptionCountLight, bolt::max(VBufferDescriptionCountVertex, VBufferDescriptionCountInstance)), VBufferDescriptionCountComposition);
+    const int VBufferDescriptionCountMax = max(max(VBufferDescriptionCountLight, max(VBufferDescriptionCountVertex, VBufferDescriptionCountInstance)), VBufferDescriptionCountComposition);
 
     const int InputAttributeCountVertex = 3;
     const int InputAttributeCountInstance = 8;
     const int InputAttributeCountLight = 6;
     const int InputAttributeCountComposition = 2;
-    const int InputAttributeCountMax = bolt::max(bolt::max(InputAttributeCountLight, bolt::max(InputAttributeCountVertex, InputAttributeCountInstance)), InputAttributeCountComposition);
+    const int InputAttributeCountMax = max(max(InputAttributeCountLight, max(InputAttributeCountVertex, InputAttributeCountInstance)), InputAttributeCountComposition);
 
     struct Vertex {
         float x = 0;
@@ -414,8 +414,8 @@ namespace bolt
     #define DRAW_LAYER_COUNT_MAX 8
 
     struct RenderContext {
-        bolt::ivec2 render_size = {};
-        bolt::ivec2 window_size = {};
+        ivec2 render_size = {};
+        ivec2 window_size = {};
 
         // scale everything by this value
         // since we can only scale by this value for a float this is only multiplied when using Draw but not when directly using InstanceData
@@ -439,7 +439,7 @@ namespace bolt
         // you can set a model matrix for a draw command
         // or just overwrite the mvp
         // this just stores the result and the last pushed matrix
-        bolt::mat4 mvp = {};
+        mat4 mvp = {};
 
         DArray<GPUBuffer> buffers = {};
         int active_vertex_buffer = 0;
@@ -607,7 +607,7 @@ namespace bolt
 
         void copy_to_swapchain(SDL_GPUTexture *texture, SDL_GPUTexture* swapchain, u32 swapchain_width, u32 swapchain_height);
 
-        bolt::mat4 get_projection_matrix(int width, int height) const;
+        mat4 get_projection_matrix(int width, int height) const;
         void set_mvp(mat4* mat, DrawMatrixUsage usage, int width = 0, int height = 0);
     };
 
@@ -704,11 +704,11 @@ namespace bolt
     void queue_draw_group(RenderContext& render, InstanceData& data, DrawId groupId);
 
     // render text to a texture and return it
-    Texture render_text(RenderContext& render, String text, Font font, bolt::Color color);
+    Texture render_text(RenderContext& render, String text, Font font, Color color);
     // update the text string
-    bool update_text_texture(RenderContext& render, Texture& texture, String text, Font font, bolt::Color color);
+    bool update_text_texture(RenderContext& render, Texture& texture, String text, Font font, Color color);
     // create a text object containing the texture string
-    Text create_text(RenderContext& render, String text, Font font, bolt::Color color);
+    Text create_text(RenderContext& render, String text, Font font, Color color);
 
     // convenience
     void draw(RenderContext& render, Draw d, DrawId groupId);

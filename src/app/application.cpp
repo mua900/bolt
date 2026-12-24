@@ -119,7 +119,7 @@ namespace bolt
 
             window = { w };
 
-            if (!init_render(conf.render.gpuDebug))
+            if (!initialize_render_context(&render, window.window, conf.render.gpuDebug))
             {
                 return false;
             }
@@ -197,7 +197,7 @@ namespace bolt
         }
 
         // don't start with no camera
-        active_camera = bolt::init_camera();
+        active_camera = init_camera();
         render.camera = &active_camera;
 
     	if (user.init)
@@ -289,7 +289,7 @@ namespace bolt
     				SDL_GetWindowSize(window.window, &window_size_x, &window_size_y);
                     render.window_size = { window_size_x, window_size_y };
 
-                    update_ui_state(bolt::vec2(window_size_x, window_size_y));
+                    update_ui_state(vec2(window_size_x, window_size_y));
 
                     break;
                 }
@@ -384,7 +384,8 @@ namespace bolt
         }
     }
 
-    void Application::loop_step() {
+    void Application::loop_step()
+    {
         s64 frame_start = SDL_GetTicksNS();
 
         handle_events();
@@ -516,7 +517,7 @@ namespace bolt
 
     bool Application::mouse_input_common()
     {
-    	bolt::vec2 mouse_pos = input.mouse.pos;
+    	vec2 mouse_pos = input.mouse.pos;
     	UiState* ui = get_active_ui();
 
         if (ui)
@@ -535,9 +536,9 @@ namespace bolt
                     continue;
                 }
 
-        		bolt::Rectangle area = field.m_area;
+        		Rectangle area = field.m_area;
         		if (area.contains_centered(mouse_pos)) {
-                    bolt::vec2 relative = mouse_pos - area.get_top_left();
+                    vec2 relative = mouse_pos - area.get_top_left();
                     if (doing_text_input && (ui->text_input_target.flags & TEXT_INPUT_TARGET_IS_VALID) && ui->text_input_target.index == it)
                     {
                         // if we are already doing text input
@@ -566,12 +567,12 @@ namespace bolt
 
     void Application::mouse_move_ui(UiState& ui)
     {
-        bolt::vec2 mouse_pos = input.mouse.pos;
+        vec2 mouse_pos = input.mouse.pos;
 
         for (auto& editor : ui.editor)
         {
-            bolt::Rectangle text_area = editor.get_text_area();
-            bolt::Rectangle title_area = editor.get_title_area();
+            Rectangle text_area = editor.get_text_area();
+            Rectangle title_area = editor.get_title_area();
 
             if (editor.resize.resize)
             {
@@ -579,7 +580,7 @@ namespace bolt
             }
             else
             {
-                bolt::Direction dir = text_area.on_edge(mouse_pos, 3);
+                Direction dir = text_area.on_edge(mouse_pos, 3);
                 set_text_editor_cursor(&input.mouse, text_area, dir);
             }
         }
@@ -592,12 +593,12 @@ namespace bolt
             }
             else
             {
-                bolt::Direction dir = panel.area.on_edge(mouse_pos, 3);
-                if (bolt::direction_is_horizontal(dir))
+                Direction dir = panel.area.on_edge(mouse_pos, 3);
+                if (direction_is_horizontal(dir))
                 {
                     SDL_SetCursor(input.mouse.cursor.resize_ew);
                 }
-                else if (bolt::direction_is_vertical(dir))
+                else if (direction_is_vertical(dir))
                 {
                     SDL_SetCursor(input.mouse.cursor.resize_ns);
                 }
@@ -916,10 +917,10 @@ namespace bolt
         }
     }
 
-    void Application::update_ui_state(bolt::vec2 window_size) {
+    void Application::update_ui_state(vec2 window_size) {
         for (int i = 0; i < uiStates.size(); i++)
         {
-            bolt::vec2 assumed = uiStates[i].assumed_window_size;
+            vec2 assumed = uiStates[i].assumed_window_size;
             float x_factor = window_size.x / assumed.x;
             float y_factor = window_size.y / assumed.y;
             if ((fabsf(x_factor - 1.0f) >= 0.1f) || (fabsf(y_factor - 1.0f) >= 0.1f)) {
@@ -936,15 +937,15 @@ namespace bolt
             return;
         }
 
-        bolt::vec2 mouse_pos = input.mouse.pos;
+        vec2 mouse_pos = input.mouse.pos;
 
         for (auto& editor : ui->editor)
         {
             if (editor.drag.drag)
             {
-                bolt::Rectangle area = editor.get_text_area();
-                bolt::vec2 half_scale = bolt::vec2(area.w / 2, area.h / 2);
-                bolt::vec2 dst = (mouse_pos - editor.drag.start) + half_scale;
+                Rectangle area = editor.get_text_area();
+                vec2 half_scale = vec2(area.w / 2, area.h / 2);
+                vec2 dst = (mouse_pos - editor.drag.start) + half_scale;
                 dst.y += editor.title_height;
                 editor.set_position(dst);
             }
@@ -954,8 +955,8 @@ namespace bolt
         {
             if (panel.drag.drag)
             {
-                bolt::vec2 half_scale = panel.area.get_scale() / 2;
-                bolt::vec2 pos = (mouse_pos - panel.drag.start) + half_scale;
+                vec2 half_scale = panel.area.get_scale() / 2;
+                vec2 pos = (mouse_pos - panel.drag.start) + half_scale;
                 panel.area.x = pos.x;
                 panel.area.y = pos.y;
             }
@@ -972,16 +973,6 @@ namespace bolt
     void Application::set_event_deactive(int event_index)
     {
         events[event_index].active = false;
-    }
-
-    bool Application::init_render(bool enableDebug)
-    {
-        if (!initialize_render_context(&render, window.window, enableDebug))
-        {
-            return false;
-        }
-
-        return true;
     }
 
     void Application::draw()
@@ -1026,13 +1017,11 @@ namespace bolt
         return flags & SDL_WINDOW_FULLSCREEN;
     }
 
-    bolt::vec2 Application::get_window_size() const {
-        bolt::ivec2 s;
+    vec2 Application::get_window_size() const {
+        ivec2 s;
         SDL_GetWindowSize(window.window, &s.x, &s.y);
-        return bolt::vec2(s.x, s.y);
+        return vec2(s.x, s.y);
     }
-
-    // @todo port these
 
     void Application::text_input_stop()
     {

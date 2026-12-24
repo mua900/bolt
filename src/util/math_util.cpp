@@ -365,7 +365,7 @@ namespace bolt
 
     float smoothstep(float a, float b, float x)
     {
-        float t = bolt::clamp(0, 1, (x - a) / (b - a));
+        float t = clamp(0, 1, (x - a) / (b - a));
         return t * t * (3.0 - 2.0 * t);
     }
 

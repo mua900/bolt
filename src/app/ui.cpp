@@ -5,7 +5,7 @@
 namespace bolt
 {
 
-    void set_text_editor_cursor(MouseState *mouse, bolt::Rectangle text_area, bolt::Direction dir)
+    void set_text_editor_cursor(MouseState *mouse, Rectangle text_area, Direction dir)
     {
         if (dir) {
             if (direction_is_vertical(dir))
@@ -176,7 +176,7 @@ namespace bolt
         int cursor_pixel_x = 0;
         size_t cursor_byte = 0;
 
-        bolt::Rectangle area = m_area;
+        Rectangle area = m_area;
 
         if (wrapped)
         {
@@ -239,10 +239,10 @@ namespace bolt
         return pos;
     }
 
-    size_t Text_Field::calculate_cursor_from_mouse(bolt::vec2 position, String string, Font font, bool wrapped)
+    size_t Text_Field::calculate_cursor_from_mouse(vec2 position, String string, Font font, bool wrapped)
     {
         int line_skip = TTF_GetFontLineSkip(font.font);
-        bolt::Rectangle area = m_area;
+        Rectangle area = m_area;
         int line_count = m_line_count;
 
         int cursor_line = position.y / line_skip;
@@ -295,7 +295,7 @@ namespace bolt
         return cursor_character;
     }
 
-    bool Text_Field::render_text_field_texture(RenderContext& render, Font font, bolt::Color color, bool wrapped)
+    bool Text_Field::render_text_field_texture(RenderContext& render, Font font, Color color, bool wrapped)
     {
         render.destroy_texture(m_texture.texture);  // old texture
         m_texture = {};
@@ -370,36 +370,36 @@ namespace bolt
         m_selection_point = m_cursor;
     }
 
-    bolt::Rectangle ResizeInfo::calculate_new_area(bolt::vec2 mouse_position, int min, int max) const
+    Rectangle ResizeInfo::calculate_new_area(vec2 mouse_position, int min, int max) const
     {
-        bolt::Rectangle area = initialArea;
-        bolt::vec2 p = area.get_point_at_direction(direction);
-        bolt::vec2 d = mouse_position - p;
+        Rectangle area = initialArea;
+        vec2 p = area.get_point_at_direction(direction);
+        vec2 d = mouse_position - p;
 
-        if (direction & bolt::DirEast)
+        if (direction & DirEast)
         {
             area.x += d.x / 2;
             area.w += d.x;
         }
-        else if (direction & bolt::DirWest)
+        else if (direction & DirWest)
         {
             area.x += d.x / 2;
             area.w -= d.x;
         }
 
-        if (direction & bolt::DirNorth)
+        if (direction & DirNorth)
         {
             area.y += d.y / 2;
             area.h += d.y;
         }
-        else if (direction & bolt::DirSouth)
+        else if (direction & DirSouth)
         {
             area.y += d.y / 2;
             area.h -= d.y;
         }
 
-        area.w = bolt::clamp(min, max, area.w);
-        area.h = bolt::clamp(min, max, area.h);
+        area.w = clamp(min, max, area.w);
+        area.h = clamp(min, max, area.h);
 
         return area;
     }
@@ -482,12 +482,12 @@ namespace bolt
         return nullptr;
     }
 
-    void UiState::update_state(bolt::vec2 window_size, RenderContext& render, const AssetCatalog& catalog) {
+    void UiState::update_state(vec2 window_size, RenderContext& render, const AssetCatalog& catalog) {
         float y_factor = window_size.y / assumed_window_size.y;
         float x_factor = window_size.x / assumed_window_size.x;
 
         for (auto& ed : editor) {
-            ed.rescale(bolt::vec2(x_factor, y_factor), render, catalog);
+            ed.rescale(vec2(x_factor, y_factor), render, catalog);
         }
 
         for (auto& field : text_field) {
@@ -590,7 +590,7 @@ namespace bolt
         return true;
     }
 
-    void TextEditor::rescale(bolt::vec2 scale, RenderContext& render, const AssetCatalog& catalog)
+    void TextEditor::rescale(vec2 scale, RenderContext& render, const AssetCatalog& catalog)
     {
         Font font = catalog.get_font(field.fontId);
 
@@ -752,7 +752,7 @@ namespace bolt
         return nullptr;
     }
 
-    TextButton* UiState::get_button_on_position(bolt::vec2 v)
+    TextButton* UiState::get_button_on_position(vec2 v)
     {
         for (auto& b : button)
         {
@@ -774,28 +774,28 @@ namespace bolt
         return true;
     }
 
-    bolt::Rectangle Panel::get_title_area() const
+    Rectangle Panel::get_title_area() const
     {
-        return bolt::Rectangle(area.x, area.y - (area.h + title_height) / 2, area.w, title_height);
+        return Rectangle(area.x, area.y - (area.h + title_height) / 2, area.w, title_height);
     }
 
-    bolt::Rectangle Panel::get_icon_area(int index) const {
+    Rectangle Panel::get_icon_area(int index) const {
         ASSERT(index < tabs.get(activeTab).icons.size());
 
         float length_per_icon = iconSize + iconMargin;
-        int rowCount = bolt::max(area.h / length_per_icon, 1);
+        int rowCount = max(area.h / length_per_icon, 1);
         int row = index % rowCount;
         int column = index / rowCount;
-        return bolt::Rectangle(area.get_top_left() + bolt::vec2(column, row) * length_per_icon, bolt::vec2(iconSize));
+        return Rectangle(area.get_top_left() + vec2(column, row) * length_per_icon, vec2(iconSize));
     }
 
-    bolt::Rectangle Panel::get_tab_header_area(int index) const {
+    Rectangle Panel::get_tab_header_area(int index) const {
         ASSERT(index < tabs.size());
 
-        int rowCount = bolt::max(area.h / (tabHeaderSize * 2), 1);
+        int rowCount = max(area.h / (tabHeaderSize * 2), 1);
         int row = index % rowCount;
         int column = index / rowCount;
-        return bolt::Rectangle(area.x + area.w / 2 + tabHeaderSize / 2 + column * tabHeaderSize,
+        return Rectangle(area.x + area.w / 2 + tabHeaderSize / 2 + column * tabHeaderSize,
                          area.y - area.h / 2 + tabHeaderSize / 2 + row * tabHeaderSize * 2,
                          tabHeaderSize, tabHeaderSize);
     }
@@ -842,28 +842,28 @@ namespace bolt
         activeTab = tabIndex;
     }
 
-    bolt::Rectangle ValuePanel::get_field_title_area(RenderContext& render, int tabIndex, int fieldIndex) const
+    Rectangle ValuePanel::get_field_title_area(RenderContext& render, int tabIndex, int fieldIndex) const
     {
         ValuePanelTab& tab = tabs.get_ref(tabIndex);
         ValueField& field = tab.fields.get_ref(fieldIndex);
 
         GPUTexture tex = render.get_texture(field.name.texture);
-        bolt::vec2 text_scale = { float(tex.width), float(tex.height) };
+        vec2 text_scale = { float(tex.width), float(tex.height) };
         float factor = fieldSize / text_scale.y;
         text_scale.x *= factor;
         text_scale.y = fieldSize;
-        bolt::vec2 text_position (area.x, area.y - area.h / 2 + text_scale.y / 2);
-        return bolt::Rectangle(text_position, text_scale);
+        vec2 text_position (area.x, area.y - area.h / 2 + text_scale.y / 2);
+        return Rectangle(text_position, text_scale);
     }
 
-    bolt::Rectangle ValuePanel::get_field_area(int tabIndex, int fieldIndex, const UiState* ui) const
+    Rectangle ValuePanel::get_field_area(int tabIndex, int fieldIndex, const UiState* ui) const
     {
         ValuePanelTab& tab = tabs.get_ref(tabIndex);
         ValueField& field = tab.fields.get_ref(fieldIndex);
 
         float width = get_field_width();
 
-        bolt::vec2 top_left = area.get_top_left();
+        vec2 top_left = area.get_top_left();
 
         switch (field.type)
         {
@@ -878,81 +878,81 @@ namespace bolt
                 int line_count = text_field.m_line_count;
                 float font_size = text_field.m_font_size;
                 float tf_height = (line_count == 0) ? font_size : font_size * line_count;
-                bolt::vec2 tf_scale = bolt::vec2(width, tf_height);
-                bolt::vec2 tf_pos = bolt::vec2(area.x, top_left.y + tf_height / 2);
-                return bolt::Rectangle(tf_pos, tf_scale);
+                vec2 tf_scale = vec2(width, tf_height);
+                vec2 tf_pos = vec2(area.x, top_left.y + tf_height / 2);
+                return Rectangle(tf_pos, tf_scale);
             }
             case ValueSelection: {
                 ButtonGroup& group = ui->button_group.get_ref(field.ui_element);
-                bolt::vec2 scale = bolt::vec2(width, group.button_scale.y * group.buttons.size());
-                bolt::vec2 position = bolt::vec2(area.x, top_left.y + group.scale.y / 2);
-                return bolt::Rectangle(position, scale);
+                vec2 scale = vec2(width, group.button_scale.y * group.buttons.size());
+                vec2 position = vec2(area.x, top_left.y + group.scale.y / 2);
+                return Rectangle(position, scale);
             }
             case ValueLabel: // fallthrough
             case ValueButton: {
-                return bolt::Rectangle();
+                return Rectangle();
             }
             default: {
-                return bolt::Rectangle();
+                return Rectangle();
             }
         }
     }
 
-    bolt::Rectangle ValuePanel::get_tab_header_area(int index) const
+    Rectangle ValuePanel::get_tab_header_area(int index) const
     {
         ASSERT(index < tabs.size());
 
-        if (direction & bolt::DirWest || direction & bolt::DirEast)
+        if (direction & DirWest || direction & DirEast)
         {
-            int rowCount = bolt::max(area.h / (tabHeaderSize * 2), 1);
+            int rowCount = max(area.h / (tabHeaderSize * 2), 1);
             int row = index % rowCount;
             int column = index / rowCount;
-            float x = area.x + area.w / 2 * (direction & bolt::DirEast ? 1 : -1) + (tabHeaderSize / 2 + column * tabHeaderSize) * (direction & bolt::DirEast ? 1 : -1);
+            float x = area.x + area.w / 2 * (direction & DirEast ? 1 : -1) + (tabHeaderSize / 2 + column * tabHeaderSize) * (direction & DirEast ? 1 : -1);
             float y = area.y - area.h / 2 + tabHeaderSize / 2 + row * tabHeaderSize * 2;
-            return bolt::Rectangle(x, y,
+            return Rectangle(x, y,
                              tabHeaderSize, tabHeaderSize);
         }
-        else if (direction & bolt::DirNorth || direction & bolt::DirSouth)
+        else if (direction & DirNorth || direction & DirSouth)
         {
-            int columnCount = bolt::max(area.w / (tabHeaderSize * 2), 1);
+            int columnCount = max(area.w / (tabHeaderSize * 2), 1);
             int column = index % columnCount;
             int row = index / columnCount;
             float x = area.x + tabHeaderSize / 2 + column * tabHeaderSize * 2;
-            float y = area.y + (direction & bolt::DirSouth ? area.h : 0) + (tabHeaderSize / 2 + row * tabHeaderSize) * (direction & bolt::DirSouth ? 1 : -1);
-            return bolt::Rectangle(x, y,
+            float y = area.y + (direction & DirSouth ? area.h : 0) + (tabHeaderSize / 2 + row * tabHeaderSize) * (direction & DirSouth ? 1 : -1);
+            return Rectangle(x, y,
                              tabHeaderSize, tabHeaderSize);
         }
         else {
-            return bolt::Rectangle();
+            return Rectangle();
         }
     }
 
-    bolt::Rectangle DiscreteSlider::get_bounds() const
+    Rectangle DiscreteSlider::get_bounds() const
     {
         float elem = vertical ? element_scale.y : element_scale.x;
         float long_axis = element_count * (elem + element_gap);
-        bolt::vec2 scale = vertical ? bolt::vec2(element_scale.x, long_axis) : bolt::vec2(long_axis, element_scale.y);
-        return bolt::Rectangle(position - scale / 2, scale);
+        vec2 scale = vertical ? vec2(element_scale.x, long_axis) : vec2(long_axis, element_scale.y);
+        return Rectangle(position - scale / 2, scale);
     }
 
-    bolt::vec2 DiscreteSlider::get_start() const
+    vec2 DiscreteSlider::get_start() const
     {
         float elem = vertical ? element_scale.y + element_gap : element_scale.x + element_gap;
-        bolt::vec2 step = vertical ? bolt::vec2(0, elem) : bolt::vec2(elem, 0);
+        vec2 step = vertical ? vec2(0, elem) : vec2(elem, 0);
         float long_axis = element_count * elem;
-        bolt::vec2 offset = vertical ? bolt::vec2(0, long_axis / 2) : bolt::vec2(long_axis / 2, 0);
+        vec2 offset = vertical ? vec2(0, long_axis / 2) : vec2(long_axis / 2, 0);
         return position - offset + step / 2;
     }
 
-    bolt::vec2 DiscreteSlider::get_step() const
+    vec2 DiscreteSlider::get_step() const
     {
         float elem = vertical ? element_scale.y + element_gap : element_scale.x + element_gap;
-        return vertical ? bolt::vec2(0, elem) : bolt::vec2(elem, 0);
+        return vertical ? vec2(0, elem) : vec2(elem, 0);
     }
 
-    bolt::vec2 DiscreteSlider::get_button_scale() const
+    vec2 DiscreteSlider::get_button_scale() const
     {
-        bolt::vec2 extraButtonSpace = vertical ? bolt::vec2(0, element_gap) : bolt::vec2(element_gap, 0);
+        vec2 extraButtonSpace = vertical ? vec2(0, element_gap) : vec2(element_gap, 0);
         return element_scale + extraButtonSpace;
     }
 
@@ -1056,8 +1056,8 @@ namespace bolt
 
     void render_discrete_slider(RenderContext* render, const DiscreteSlider& slider)
     {
-        bolt::vec2 start = slider.get_start();
-        bolt::vec2 step = slider.get_step();
+        vec2 start = slider.get_start();
+        vec2 step = slider.get_step();
 
         Rectangle area = slider.get_bounds();
         draw_rectangle_outline(render, area.to_center(), 5, slider.outlineColor);
@@ -1075,14 +1075,14 @@ namespace bolt
             }
             else
             {
-                draw_quad(render, vec2(element.x, element.y), vec2(element.w, element.h), 0, bolt::Color(color));
+                draw_quad(render, vec2(element.x, element.y), vec2(element.w, element.h), 0, Color(color));
             }
 
             draw_rectangle_outline(render, element, 5, slider.buttonColor);
         }
     }
 
-    void render_slider(RenderContext* render, bolt::Rectangle area, bolt::vec2 knob_scale, float value, bolt::Color slider_color, bolt::Color knob_color, const Text& text)
+    void render_slider(RenderContext* render, Rectangle area, vec2 knob_scale, float value, Color slider_color, Color knob_color, const Text& text)
     {
         float slider_knob_width = area.w * knob_scale.x;
         float slider_knob_height = area.h * knob_scale.y;
@@ -1247,7 +1247,7 @@ namespace bolt
         Draw info = make_draw_info(title_area.get_position().v3(0), title_area.get_scale());
         draw(*render, info, editor.title_texture.draw_id);
 
-        Color clicked_background = bolt::Color(0xAA, 0x55, 0x33);  // @hardcode
+        Color clicked_background = Color(0xAA, 0x55, 0x33);  // @hardcode
 
         Rectangle icon1_area = editor.get_icon1_area();
         Rectangle icon2_area = editor.get_icon2_area();
@@ -1296,7 +1296,7 @@ namespace bolt
 
             Draw info = make_draw_info(vec3(area.x, area.y, 0), text_scale);
             draw(*render, info, text_texture.draw_id);
-            // draw_texture(render, bolt::Rectangle(top_left, text_scale), text_texture);
+            // draw_texture(render, Rectangle(top_left, text_scale), text_texture);
 
             // SDL_SetRenderClipRect(render.renderer, nullptr);
 

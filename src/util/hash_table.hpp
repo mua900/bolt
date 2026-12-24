@@ -20,11 +20,11 @@ namespace bolt
 
 		struct Entry {
 			TableEntryFlag flag = TableEntryFlag::EMPTY;
-			bolt::StringReference key = {};
+			StringReference key = {};
 			T value;
 
 			Entry() {}
-			Entry(bolt::StringReference k, const T& v) : key(k), value(v) {}
+			Entry(StringReference k, const T& v) : key(k), value(v) {}
 		};
 
 		HashTable() { make(31); }
@@ -41,13 +41,13 @@ namespace bolt
 			entries.mark_full();
 		}
 
-		bool add(bolt::String key, const T& value)
+		bool add(String key, const T& value)
 		{
 			// to detect and replace duplicates if possible
 			Entry* first_deleted = nullptr;
 
 			int num_slot = entries.size();
-			u64 hash = bolt::string_hash(key);
+			u64 hash = string_hash(key);
 			int slot = hash % num_slot;
 			Entry* entry = entries.get_ptr(slot);
 			int total = 0;
@@ -73,7 +73,7 @@ namespace bolt
 					return true;
 				}
 				else if (entry->flag == TableEntryFlag::OCCUPIED &&
-						bolt::string_compare(buffer.get_string(entry->key), key))
+						string_compare(buffer.get_string(entry->key), key))
 				{
 					log_error("Non unique insertions to hash table");
 					entry->value = value;
@@ -99,9 +99,9 @@ namespace bolt
 			return false;
 		}
 
-		Entry* find_entry(bolt::String key)
+		Entry* find_entry(String key)
 		{
-			u64 hash = bolt::string_hash(key);
+			u64 hash = string_hash(key);
 			int num_slot = entries.size();
 			int slot = hash % num_slot;
 			Entry* entry = entries.get_ptr(slot);
@@ -114,7 +114,7 @@ namespace bolt
 					return nullptr;
 				}
 				else if (entry->flag == TableEntryFlag::OCCUPIED &&
-						bolt::string_compare(buffer.get_string(entry->key), key))
+						string_compare(buffer.get_string(entry->key), key))
 				{
 					return entry;
 				}
@@ -127,7 +127,7 @@ namespace bolt
 			return nullptr;
 		}
 
-		T* find(bolt::String key)
+		T* find(String key)
 		{
 			Entry* entry = find_entry(key);
 			if (entry)
@@ -145,7 +145,7 @@ namespace bolt
 			return entries.size();
 		}
 
-		bool remove(bolt::String key)
+		bool remove(String key)
 		{
 			Entry* entry = find_entry(key);
 			if (entry)
@@ -179,10 +179,10 @@ namespace bolt
 
 	    struct KeyValue
 	    {
-	        bolt::String key;
+	        String key;
 	        T *value;
 
-	        KeyValue(bolt::String k, T* v) : key(k), value(v) {}
+	        KeyValue(String k, T* v) : key(k), value(v) {}
 	    };
 
 		struct Iterator {
@@ -227,7 +227,7 @@ namespace bolt
 		}
 
 		int count = 0;
-		bolt::String_Builder buffer = {};
+		String_Builder buffer = {};
 		DArray<Entry> entries = {};
 	};
 

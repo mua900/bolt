@@ -82,14 +82,14 @@ namespace bolt
     };
 
     struct MouseState {
-        bolt::vec2 pos = {};
-        bolt::vec2 motion = {};
-        bolt::vec2 wheel = {};
+        vec2 pos = {};
+        vec2 motion = {};
+        vec2 wheel = {};
         SDL_MouseButtonFlags buttonFlags = {};
         MouseCursor cursor = {};
         bool down = false;
 
-        bolt::vec2 dragPosition = {};
+        vec2 dragPosition = {};
         bool drag = false;
     };
 

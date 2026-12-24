@@ -77,7 +77,7 @@ namespace bolt
             int offset = bit_index % 8;
             u64 result = 0;
             int num_bits = offset + interval;
-            int bytes_to_read = bolt::ceil_of_ratio(num_bits, 8);
+            int bytes_to_read = ceil_of_ratio(num_bits, 8);
             ASSERT(byte_index + bytes_to_read <= Size);
 
             for (int i = 0; i < bytes_to_read; i++)

@@ -29,10 +29,10 @@ namespace bolt
         Texture texture = {};
         String string = {};
         DrawId draw_id = {};
-        bolt::Color color = {};
+        Color color = {};
 
         Text() {}
-        Text(Texture p_texture, String p_string, bolt::Color col)
+        Text(Texture p_texture, String p_string, Color col)
             : texture(p_texture), string(p_string), color(col)
         {}
 
@@ -51,11 +51,11 @@ namespace bolt
 
     struct Icon {
         Texture texture = {};
-        bolt::Color background = {};
+        Color background = {};
         DrawId draw_id = {};
 
         Icon () {}
-        Icon (Texture tex, bolt::Color bground) : texture(tex), background(bground) {}
+        Icon (Texture tex, Color bground) : texture(tex), background(bground) {}
 
         bool make_draw_group(RenderContext *render);
     };
@@ -65,16 +65,16 @@ namespace bolt
         UiUserData data = {};
 
         IconButton() {}
-        IconButton(Texture tex, bolt::Color background) : icon(tex, background) {}
-        IconButton(Texture tex, bolt::Color background, s64 n) : icon(tex, background) {
+        IconButton(Texture tex, Color background) : icon(tex, background) {}
+        IconButton(Texture tex, Color background, s64 n) : icon(tex, background) {
             data.number = n;
         }
-        IconButton(Texture tex, bolt::Color background, void* ptr) : icon(tex, background) {
+        IconButton(Texture tex, Color background, void* ptr) : icon(tex, background) {
             data.ptr = ptr;
         }
     };
 
-    bool update_text(RenderContext* render, bolt::Text& text, bolt::String new_string, bolt::Font font);
+    bool update_text(RenderContext* render, Text& text, String new_string, Font font);
 
     struct TextureDraw
     {

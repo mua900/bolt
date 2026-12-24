@@ -10,12 +10,12 @@ namespace bolt
     using CameraId = u32;
 
     struct Camera {
-        bolt::vec2 position = {};
+        vec2 position = {};
         float zoom = {};
         float rotation = 0;
 
-        bolt::vec2 world_to_screen(bolt::vec2 p) const;
-        bolt::vec2 screen_to_world(bolt::vec2 p) const;
+        vec2 world_to_screen(vec2 p) const;
+        vec2 screen_to_world(vec2 p) const;
     };
 
     // get a camera with identity transform
