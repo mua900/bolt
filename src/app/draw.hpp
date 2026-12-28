@@ -214,18 +214,20 @@ namespace bolt
 
     struct MeshReference
     {
-        int vertex_count = 0;
-        int index_count = 0;
-        int vertex_offset = 0;
-        int index_offset = 0;
+        u32 vertex_count = 0;
+        u32 index_count = 0;
+        u32 vertex_offset = 0;
+        u32 index_offset = 0;
 
-        int vertex_buffer = 0;
-        int index_buffer = 0;
+        // what buffers are we using?
+        u32 vertex_buffer = 0;
+        u32 index_buffer = 0;
 
         static MeshReference get_invalid()
         {
+            u32 m = u32(-1);
             return MeshReference{
-                -1,-1,-1,-1,-1,-1
+                m,m,m,m,m,m
             };
         }
     };
@@ -503,6 +505,9 @@ namespace bolt
         FreeArray<MeshReference> mesh_ref = {};
         // DArray<MeshReference> mesh_ref = {};
 
+        // @todo
+        DArray<MeshReference> frame_mesh = {};
+
         // takes ownership of it
         // frees the data as it is done uploading it
         DArray<MeshData> mesh_upload_frame = {};
@@ -592,6 +597,8 @@ namespace bolt
 
         MeshId make_mesh(MeshInstanceData& mesh);
         void remove_mesh(MeshId id);
+
+        bool defragment_mesh_data();
 
         DrawGroup& get_draw_group(DrawId id) const;
 

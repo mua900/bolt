@@ -1506,6 +1506,7 @@ namespace bolt
 
     bool RenderContext::resize_gpu_buffer(GPUBuffer& buffer, u32 nsize)
     {
+        // @todo @fix use SDL_CopyGPUBufferToBuffer instead
         if (buffer.size < nsize)
         {
     #if GRAPHICS_DEBUG
@@ -1919,6 +1920,67 @@ namespace bolt
         return refs;
     }
 
+    bool RenderContext::defragment_mesh_data()
+    {
+        // allocate a new vertex buffer
+        // copy mesh data from the old buffers to the new buffers
+        // destroy the old buffers
+
+        ASSERT(frame.copy_pass);
+
+        u32 live_vertices = 0;
+        u32 live_indices = 0;
+        for (auto& mesh : mesh_ref)
+        {
+            live_vertices += mesh.vertex_count;
+            live_indices += mesh.index_count;
+        }
+
+        GPUBuffer& vbuffer = buffers.get_ref(vertex_instance_buffer);
+        GPUBuffer& ibuffer = buffers.get_ref(index_instance_buffer);
+
+        if (live_vertices == vbuffer.used && live_indices == ibuffer.used) return true;
+
+        SDL_GPUBufferCreateInfo vertex_ci = { .usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = vbuffer.size };
+        SDL_GPUBufferCreateInfo index_ci = { .usage = SDL_GPU_BUFFERUSAGE_INDEX, .size = ibuffer.size };
+        SDL_GPUBuffer *new_vb = SDL_CreateGPUBuffer(this->device, &vertex_ci);
+        SDL_GPUBuffer *new_ib = SDL_CreateGPUBuffer(this->device, &index_ci);
+        if (!(new_vb || new_ib))
+        {
+            if (new_vb) SDL_ReleaseGPUBuffer(this->device, new_vb);
+            if (new_ib) SDL_ReleaseGPUBuffer(this->device, new_ib);
+            return false;
+        }
+
+        u32 vertex_cursor = 0;
+        u32 index_cursor = 0;
+        for (auto& mesh : mesh_ref)
+        {
+            SDL_GPUBufferLocation vertex_source = { vbuffer.buffer, mesh.vertex_offset };
+            SDL_GPUBufferLocation vertex_destination = { new_vb, vertex_cursor };
+            SDL_GPUBufferLocation index_source = { ibuffer.buffer, mesh.index_offset };
+            SDL_GPUBufferLocation index_destination = { new_ib, index_cursor };
+
+            int vsize = mesh.vertex_count * sizeof(VertexInstance);
+            int isize = mesh.index_count * sizeof(u16);
+            SDL_CopyGPUBufferToBuffer(frame.copy_pass, &vertex_source, &vertex_destination, vsize, false);
+            SDL_CopyGPUBufferToBuffer(frame.copy_pass, &index_source, &index_destination, isize, false);
+
+            mesh.vertex_offset = vertex_cursor;
+            mesh.index_offset = index_cursor;
+            vertex_cursor += vsize;
+            index_cursor += isize;
+        }
+
+        SDL_ReleaseGPUBuffer(this->device, vbuffer.buffer);
+        SDL_ReleaseGPUBuffer(this->device, ibuffer.buffer);
+        vbuffer.buffer = new_vb;
+        vbuffer.used = vertex_cursor;
+        ibuffer.buffer = new_ib;
+        ibuffer.used = index_cursor;
+        return true;
+    }
+
     bool RenderContext::create_texture_from_surface(SDL_Surface* surface, Texture& texture)
     {
         TextureFormat format = SDL_GetGPUTextureFormatFromPixelFormat(surface->format);
@@ -2182,6 +2244,11 @@ namespace bolt
         GraphicsPipeline graphics_pipeline = GraphicsPipeline(params, pipeline, 0, 0, 0);
 
         return graphics.add(graphics_pipeline);
+    }
+
+    void RenderContext::remove_mesh(MeshId id)
+    {
+        mesh_ref.remove(id);
     }
 
     MeshId RenderContext::make_mesh(MeshInstanceData& data)

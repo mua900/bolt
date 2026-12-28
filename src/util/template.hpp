@@ -240,6 +240,7 @@ namespace bolt
 
 			if (!in_bounds(elem_index)) panic("Out of bounds bucket list replace");
 			buckets[bucket_index].elements[index] = elem;
+			buckets[bucket_index].occupied_flags |= BIT(index);
 			return elem_index;
 		}
 

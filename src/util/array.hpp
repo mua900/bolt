@@ -8,6 +8,15 @@ namespace bolt
 {
 
 	template<typename T>
+	struct Array;
+	template <typename T>
+	struct DArray;
+	template<typename T>
+	Find_Result find_in_array(DArray<T>& array, T& elem);
+	template<typename T>
+	void sort_array(DArray<T>& arr, bool (*CompareFunc)(T& a, T& b));
+
+	template<typename T>
 	struct Array {
 		T* data = nullptr;
 		size_t count = 0;
@@ -319,6 +328,8 @@ namespace bolt
 		}
 
 	private:
+		// there is an edge case where the add operation can refer to old memory we are deleting
+		// but let's say we assume no aliasing
 		void grow() {
 			int ncap = m_cap ? (m_cap * 2) : 8;
 			T* ndata = new T[ncap]();
@@ -346,6 +357,20 @@ namespace bolt
 			Element(T& d, int n, int p, bool o) : data(d), next(n), prev(p), occupied(o)
 			{}
 		};
+
+		FreeArray() {}
+		FreeArray(DArray<T>& from)
+			: arr(from), free_slot(from.size()), count(0)
+		{
+			int i = 0;
+			for (auto& elem : arr)
+			{
+				elem.next = i;
+				elem.prev = i;
+				elem.occupied = true;
+				i += 1;
+			}
+		}
 
 		DArray<Element> arr = {};
 		int free_slot = 0;
