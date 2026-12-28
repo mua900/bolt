@@ -1311,7 +1311,7 @@ namespace bolt
                 int lineCount = std::abs(text_field.m_cursor_line - cursorPos.line);
                 if (lineCount == 0)
                 {
-                    float width = std::fabsf(text_field.m_cursor_pixel_x - cursorPos.pixel_x);
+                    float width = std::fabs(text_field.m_cursor_pixel_x - cursorPos.pixel_x);
                     int pixelX = bolt::min(text_field.m_cursor_pixel_x, cursorPos.pixel_x);
                     Rectangle area = {
                         top_left.x + pixelX, top_left.y + cursorPos.pixel_y,

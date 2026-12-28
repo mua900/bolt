@@ -4,40 +4,48 @@
 #include "util/common.hpp"
 #include <SDL3/SDL_platform_defines.h>
 
-#if SDL_PLATFORM_WINDOWS
-    #include <dxgi1_4.h>
-#elif SDL_PLATFORM_LINUX
-    // @todo
-#elif SDL_PLATFORM_MACOS
-    // @todo
-#elif SDL_PLATFORM_ANDROID
-	// @todo
-#else
-    #error Platform not recognized
-#endif
-
-struct PlatformContext
+namespace bolt
 {
-#if SDL_PLATFORM_WINDOWS
-    IDXGIAdapter3 *dxgi_adapter3 = nullptr;
-#elif SDL_PLATFORM_LINUX
-    // @todo
-#elif SDL_PLATFORM_MACOS
-    // @todo
-#elif SDL_PLATFORM_ANDROID
-#endif
-};
+    #if SDL_PLATFORM_WINDOWS
+        struct IDXGIAdapter3;
+    #elif SDL_PLATFORM_LINUX
+        // @todo
+    #elif SDL_PLATFORM_MACOS
+        // @todo
+    #elif SDL_PLATFORM_ANDROID
+    	// @todo
+    #elif SDL_PLATFORM_EMSCRIPTEN
+        // @todo
+    #else
+        #error Platform not recognized
+    #endif
 
-struct VideoMemoryInfo
-{
-    size_t budget = 0;
-    size_t usage = 0;
-};
+    struct PlatformContext
+    {
+    #if SDL_PLATFORM_WINDOWS
+        IDXGIAdapter3 *dxgi_adapter3 = nullptr;
+    #elif SDL_PLATFORM_LINUX
+        // @todo
+    #elif SDL_PLATFORM_MACOS
+        // @todo
+    #elif SDL_PLATFORM_EMSCRIPTEN
+        // @todo
+    #elif SDL_PLATFORM_ANDROID
+    #endif
+    };
 
-bool init_platform_context(PlatformContext* platform);
-void cleanup_platform_context(PlatformContext* platform);
+    struct VideoMemoryInfo
+    {
+        size_t budget = 0;
+        size_t usage = 0;
+    };
 
-// only works on windows using dxgi, no-op everywhere else
-void get_process_video_memory_info(PlatformContext* platform, VideoMemoryInfo* info);
+    bool init_platform_context(PlatformContext* platform);
+    void cleanup_platform_context(PlatformContext* platform);
+
+    // @todo figure out a way to get that info in other platforms
+    // only works on windows using dxgi, no-op everywhere else
+    bool get_process_video_memory_info(PlatformContext* platform, VideoMemoryInfo* info);
+} // namespace
 
 #endif // PLATFORM_HPP

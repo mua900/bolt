@@ -8,7 +8,7 @@ namespace bolt {
         elapsed += delta;
         if (elapsed >= total)
         {
-            elapsed = std::fmodf(elapsed, total);
+            elapsed = std::fmod(elapsed, total);
             current_frame = 0;
             if (!(flags & AnimationLoop))
             {

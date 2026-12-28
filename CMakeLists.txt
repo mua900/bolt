@@ -1,6 +1,6 @@
 # you can change this to whatever suits you
 # there shouldn't be anything that actually requires a specific version if you aren't using a really old one
-cmake_minimum_required(VERSION 3.31)
+cmake_minimum_required(VERSION 3.2)
 
 project(bolt VERSION "1.0.0")
 

@@ -171,7 +171,7 @@ namespace bolt
         double get_frame_time()
         {
             double frame = (double) frame_time / NANOSECONDS_PER_SECOND;
-            return 1.0 / frame;
+            return frame;
         }
 
         void set_camera(CameraId cam);
