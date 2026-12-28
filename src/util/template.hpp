@@ -57,7 +57,7 @@ namespace bolt
 		}
 
 		void resize(int size) {
-			T* new_buffer = new T[size];
+			T* new_buffer = new T[size]();
 
 			int new_size = (size < m_capacity) ? size : m_capacity;
 
@@ -300,7 +300,7 @@ namespace bolt
 			{
 				return nullptr;
 			}
-			
+
 			return &buckets[bucket_index].elements[index];
 		}
 

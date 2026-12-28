@@ -248,6 +248,8 @@ namespace bolt
         MeshDataSize(int vc, int ic) : vertex_count(vc), index_count(ic) {}
     };
 
+    #define DRAW_GROUP_IS_NOT_EFFECTED_BY_PPU BIT(0)
+
     struct DrawGroup
     {
         Texture texture = {};
@@ -260,6 +262,7 @@ namespace bolt
         // but the assumption is you would somewhat guess how much you need and write the limit according to that
         // so you probably shouldn't have more than 1 or 2 additional groups linked to the original
         u32 next = 0;
+        u32 flags = 0;
 
         mat4* matrix = {};
         DrawMatrixUsage matrix_usage = {};
@@ -497,7 +500,8 @@ namespace bolt
 
         // the user can register meshes so that they can use them with draw groups and do instanced draw calls with them
         // @todo a way to remove existing shapes or to define frame only shapes
-        DArray<MeshReference> mesh_ref = {};
+        FreeArray<MeshReference> mesh_ref = {};
+        // DArray<MeshReference> mesh_ref = {};
 
         // takes ownership of it
         // frees the data as it is done uploading it
@@ -587,6 +591,7 @@ namespace bolt
         DrawId make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size, int layer);
 
         MeshId make_mesh(MeshInstanceData& mesh);
+        void remove_mesh(MeshId id);
 
         DrawGroup& get_draw_group(DrawId id) const;
 

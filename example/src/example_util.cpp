@@ -51,6 +51,8 @@ int main()
         bolt::log_info("%X", i);
     }
 
+    bolt::log_info("%s", BOOL_STRING(free_arr.is_healthy()));
+
     return 0;
 }
 

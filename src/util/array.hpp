@@ -67,13 +67,13 @@ namespace bolt
 
 		DArray() {}
 		DArray(int cap) {
-			m_data = new T[cap];
+			m_data = new T[cap]();
 			m_cap = cap;
 		}
 
 		DArray(int cap, bool mark)
 		{
-			m_data = new T[cap];
+			m_data = new T[cap]();
 			m_cap = cap;
 			if (mark)
 			{
@@ -222,7 +222,7 @@ namespace bolt
 
 		void insert(T elem, int index)
 		{
-			if (!in_bounds(index)) {
+			if (!(index == m_size || in_bounds(index))) {
 				panic("Out of bounds array access");
 			}
 
@@ -285,7 +285,7 @@ namespace bolt
 		}
 
 		void resize(int size) {
-			T* new_buffer = new T[size];
+			T* new_buffer = new T[size]();
 
 			int new_size = (size < m_size) ? size : m_size;
 
@@ -321,7 +321,7 @@ namespace bolt
 	private:
 		void grow() {
 			int ncap = m_cap ? (m_cap * 2) : 8;
-			T* ndata = new T[ncap];
+			T* ndata = new T[ncap]();
 			if (m_size > m_cap) panic("Invalid dynamic array");
 			for (int i = 0; i < m_size; i++)
 			{
@@ -347,8 +347,46 @@ namespace bolt
 			{}
 		};
 
-		DArray<Element> arr;
+		DArray<Element> arr = {};
 		int free_slot = 0;
+		int count = 0;
+
+		void mark_full()
+		{
+			if (is_free_slot_valid()) panic("Invalid use of FreeArray::mark_full");
+			arr.mark_full();
+			count = arr.size();
+			for (int i = 0; i < count; i++)
+			{
+				arr[i].next = i;
+				arr[i].prev = i;
+				arr[i].occupied = true;
+			}
+		}
+
+		T& get(int index)
+		{
+			if (!in_bounds(index))
+			{
+				panic("Out of bounds access on FreeArray");
+			}
+
+			if (!arr[index].occupied)
+			{
+				panic("Accessing to empty slot on FreeArray");
+			}
+
+			return arr[index].data;
+		}
+
+		T& operator[](int index)
+		{
+			return arr[index].data;
+		}
+
+		void ensure_size(int capacity) {
+			arr.ensure_size(capacity);
+		}
 
 		bool in_bounds(int index) const
 		{
@@ -360,29 +398,36 @@ namespace bolt
 			return in_bounds(free_slot) && !arr.get_ptr(free_slot)->occupied;
 		}
 
-		void add_to_tail(T& elem)
+		int add_to_tail(T& elem)
 		{
 			int size = arr.size();
-			arr.add(Element(elem, size, size, true));
+			return arr.add(Element(elem, size, size, true));
 		}
 
-		void add(T elem)
+		int add(T& elem)
 		{
+			count += 1;
+
 			if (arr.size() == 0)
 			{
-				add_to_tail(elem);
-				return;
+				return add_to_tail(elem);
 			}
 
 			if (in_bounds(free_slot))
 			{
 				Element *slot = arr.get_ptr(free_slot);
+
+				// if this is false, remove did a bad job
+				ASSERT_DEBUG(slot->prev == free_slot);
+
 				if (!slot->occupied)
 				{
+					int fs = free_slot;
 					slot->data = std::move(elem);
 					slot->occupied = true;
 
 					int next_idx = slot->next;
+					bool next_is_valid = false;
 					if (in_bounds(next_idx))
 					{
 						Element *next = arr.get_ptr(next_idx);
@@ -390,20 +435,23 @@ namespace bolt
 						{
 							free_slot = next_idx;
 							arr.get_ptr(next_idx)->prev = next_idx;
-							return;
+							next_is_valid = true;
 						}
 					}
 
-					free_slot = arr.size();
-					return;
+					if (!next_is_valid) free_slot = arr.size();
+
+					return fs;
 				}
 			}
 
-			add_to_tail(elem);
+			return add_to_tail(elem);
 		}
 
 		void remove(int index)
 		{
+			count -= 1;
+
 			if (!in_bounds(index))
 			{
 				panic("Out of bounds array access in FreeArray::remove");
@@ -419,7 +467,7 @@ namespace bolt
 			slot->next = index;
 			slot->prev = index;
 
-			if (!in_bounds(free_slot) || arr.get_ptr(free_slot)->occupied)
+			if (!is_free_slot_valid())
 			{
 				free_slot = index;
 				return;
@@ -439,7 +487,10 @@ namespace bolt
 				Element* curr = arr.get_ptr(prev_idx);
 				int next_idx = curr->next;
 
-				if (next_idx == prev_idx || !in_bounds(next_idx) || arr.get_ptr(next_idx)->occupied || next_idx > index)
+				if (next_idx == prev_idx ||
+					!in_bounds(next_idx) ||
+					arr.get_ptr(next_idx)->occupied ||
+					next_idx > index)
 				{
 					break;
 				}
@@ -512,12 +563,61 @@ namespace bolt
 			return iter;
 		}
 
-		int next_slot(int prev)
+		int next_slot(int prev) const
 		{
 			Element *elem = arr.get_ptr(prev);
 			if (elem->occupied) return -1;
 			if (elem->next == prev) return -1;
 			return elem->next;
+		}
+
+		bool is_healthy() const
+		{
+			DArray<bool> mark (arr.size(), true);
+
+			if (is_free_slot_valid())
+			{
+				int it = free_slot;
+				if (free_slot != arr.get_ptr(it)->prev)
+				{
+					mark.reset();
+					return false;
+				}
+
+				int last = -1;
+				while (it != -1)
+				{
+					Element *elem = arr.get_ptr(it);
+					if (elem->occupied)
+					{
+						mark.reset();
+						return false;
+					}
+
+					if (last != -1 && last >= it)
+					{
+						mark.reset();
+						return false;
+					}
+
+					mark [it] = true;
+					last = it;
+					it = next_slot(it);
+				}
+			}
+
+			for (int i = 0; i < arr.size(); i++)
+			{
+				if (!(arr[i].occupied ^ mark[i]))
+				{
+					mark.reset();
+					return false;
+				}
+			}
+
+			mark.reset();
+
+			return true;
 		}
 	};
 

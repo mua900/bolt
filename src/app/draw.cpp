@@ -214,6 +214,7 @@ namespace bolt
                 context.lights.size(),
                 context.lights.size(),
                 0,
+                0,
                 nullptr,
                 MatrixDontUse
             };
@@ -1275,6 +1276,7 @@ namespace bolt
     bool RenderContext::upload_common_mesh_data()
     {
         mesh_ref.ensure_size(MeshCount);
+        mesh_ref.mark_full();
 
         MeshInstanceData quad_mesh = {};
         MeshInstanceData circle_mesh = {};
@@ -1367,8 +1369,6 @@ namespace bolt
 
             mesh_ref[i] = mesh[i];
         }
-
-        mesh_ref.mark_full();
 
         return true;
     }
@@ -2303,7 +2303,8 @@ namespace bolt
 
     void draw(RenderContext& render, Draw d, DrawId groupId)
     {
-        InstanceData data = get_instance_data(d, render.pixels_per_unit);
+        DrawGroup& group = render.get_draw_group(groupId);
+        InstanceData data = get_instance_data(d, (group.flags & DRAW_GROUP_IS_NOT_EFFECTED_BY_PPU) ? 1.0f : render.pixels_per_unit);
         queue_draw_group(render, data, groupId);
     }
 
