@@ -3,8 +3,6 @@
 
 #include <cstdarg>
 
-#define LOG_VERBOSE 0
-
 namespace bolt
 {
 

@@ -526,6 +526,7 @@ namespace bolt
 
         BucketList<GPUTexture> textures = {};
 
+        // @todo make this per frame
         DArray<PointLight> lights = {};
 
         bool doLighting = false;

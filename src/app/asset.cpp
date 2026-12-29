@@ -21,18 +21,50 @@ namespace bolt
     AssetLoadResult load_asset_file(String_Builder& path, Asset& asset, AssetLoadContext& load_context);
     void unload_asset_file(Asset& asset, AssetLoadContext& load_context, bool reset_generation = true);
 
-    bool parse_image_attribute(String attribute, Texture& texture);
-    bool parse_audio_attribute(String attribute, MIX_Audio*& audio);
-    bool parse_font_attribute(String attribute, Font& font);
-    bool parse_shader_attribute(String attribute, Shader& shader);
+    #define NUM_ATTRIBUTE_MAX 8
+    struct AttributeInfo
+    {
+        bool got_attribute[NUM_ATTRIBUTE_MAX];
+    };
+
+    enum ImageAttribute
+    {
+        ImageMiplevels,
+    };
+
+    enum AudioAttribute
+    {
+    };
+
+    enum FontAttribute
+    {
+        FontSize,
+    };
+
+    enum ShaderAttribute
+    {
+        ShaderStage,
+        ShaderNUniforms,
+        ShaderNSamplers,
+        ShaderNTextures,
+        ShaderNStorageBuffers,
+    };
+
+    bool parse_image_attribute(String attribute, Texture& texture, AttributeInfo *info);
+    bool parse_audio_attribute(String attribute, MIX_Audio*& audio, AttributeInfo *info);
+    bool parse_font_attribute(String attribute, Font& font, AttributeInfo *info);
+    bool parse_shader_attribute(String attribute, Shader& shader, AttributeInfo *info);
+
+    bool check_required_attributes(AssetKind kind, AttributeInfo *info);
 
     bool parse_attribute_value(String attribute, const char* key, String& out_value);
 
-    #define ASSET_LINE_IS_VALID              BIT(0)
-    #define ASSET_LINE_IS_COMMENT            BIT(1)
-    #define ASSET_LINE_IS_EMPTY              BIT(2)
-    #define ASSET_LINE_HAS_TRAILING_TOKENS   BIT(3)
-    #define ASSET_LINE_REPEATS_TOKENS        BIT(4)
+    #define ASSET_LINE_IS_VALID                         BIT(0)
+    #define ASSET_LINE_IS_COMMENT                       BIT(1)
+    #define ASSET_LINE_IS_EMPTY                         BIT(2)
+    #define ASSET_LINE_HAS_TRAILING_TOKENS              BIT(3)
+    #define ASSET_LINE_REPEATS_TOKENS                   BIT(4)
+    #define ASSET_LINE_IS_MISSING_REQUIRED_ATTRIBUTES   BIT(5)
 
     using AssetParseLineResult = u32;
 
@@ -71,7 +103,7 @@ namespace bolt
     // <kind> <scope optional> <name> <path> [optional] [lazy]
     AssetParseLineResult asset_parse_line(String file, String line, Asset& pointer)
     {
-    #if LOG_VERBOSE
+    #if ASSET_DEBUG
         SCOPE_STRING(line, cstr);
         log_info("Asset entry: %s\n", cstr);
     #endif
@@ -167,6 +199,8 @@ namespace bolt
             return 0;
         }
 
+        AttributeInfo attribute_info = {};
+
         String next = next_word(line, cursor, delimeter);
         bool attribute = true;
         while (attribute)
@@ -174,28 +208,28 @@ namespace bolt
             switch (asset_kind)
             {
                 case ASSET_KIND_IMAGE: {
-                    if (!parse_image_attribute(next, pointer.data.image))
+                    if (!parse_image_attribute(next, pointer.data.image, &attribute_info))
                     {
                         attribute = false;
                     }
                     break;
                 }
                 case ASSET_KIND_AUDIO: {
-                    if (!parse_audio_attribute(next, pointer.data.audio))
+                    if (!parse_audio_attribute(next, pointer.data.audio, &attribute_info))
                     {
                         attribute = false;
                     }
                     break;
                 }
                 case ASSET_KIND_FONT: {
-                    if (!parse_font_attribute(next, pointer.data.font))
+                    if (!parse_font_attribute(next, pointer.data.font, &attribute_info))
                     {
                         attribute = false;
                     }
                     break;
                 }
                 case ASSET_KIND_SHADER: {
-                    if (!parse_shader_attribute(next, pointer.data.shader))
+                    if (!parse_shader_attribute(next, pointer.data.shader, &attribute_info))
                     {
                         attribute = false;
                     }
@@ -210,6 +244,11 @@ namespace bolt
             {
                 next = next_word(line, cursor, delimeter);
             }
+        }
+
+        if (!check_required_attributes(asset_kind, &attribute_info))
+        {
+            return ASSET_LINE_IS_MISSING_REQUIRED_ATTRIBUTES;
         }
 
         while (next.size > 0)
@@ -248,7 +287,25 @@ namespace bolt
         return result;
     }
 
-    bool parse_image_attribute(String attribute, Texture& texture)
+    bool check_required_attributes(AssetKind kind, AttributeInfo *info)
+    {
+        switch (kind)
+        {
+            case ASSET_KIND_SHADER:
+            {
+                if (!info->got_attribute[ShaderStage])
+                {
+                    log_error("Shader stage is required for a shader asset");
+                    return false;
+                }
+            }
+            default: {}
+        }
+
+        return true;
+    }
+
+    bool parse_image_attribute(String attribute, Texture& texture, AttributeInfo *info)
     {
         String out = {};
         if (parse_attribute_value(attribute, "mip_levels", out))
@@ -260,18 +317,19 @@ namespace bolt
             }
 
             texture.mip_levels = value;
+            info->got_attribute[ImageMiplevels] = true;
             return true;
         }
 
         return false;
     }
 
-    bool parse_audio_attribute(String attribute, MIX_Audio*& audio)
+    bool parse_audio_attribute(String attribute, MIX_Audio*& audio, AttributeInfo *info)
     {
         return false;
     }
 
-    bool parse_font_attribute(String attribute, Font& font)
+    bool parse_font_attribute(String attribute, Font& font, AttributeInfo *info)
     {
         String out = {};
 
@@ -283,14 +341,14 @@ namespace bolt
             }
 
             font.size = value;
-
+            info->got_attribute[FontSize] = true;
             return true;
         }
 
         return false;
     }
 
-    bool parse_shader_attribute(String attribute, Shader& shader)
+    bool parse_shader_attribute(String attribute, Shader& shader, AttributeInfo *info)
     {
         String out = {};
 
@@ -305,6 +363,12 @@ namespace bolt
                 return false;
             }
 
+            if (info->got_attribute[ShaderStage])
+            {
+                log_warning("Repeated shader attribute in asset manifest, %.*s overriding the earlier result", out.size, out.data);
+            }
+
+            info->got_attribute[ShaderStage] = true;
             return true;
         }
         else if (parse_attribute_value(attribute, "nUniforms", out)) {
@@ -314,7 +378,13 @@ namespace bolt
                 return false;
             }
 
+            if (info->got_attribute[ShaderNUniforms])
+            {
+                log_warning("Repeated shader attribute in asset manifest, %.*s overriding the earlier result", out.size, out.data);
+            }
+
             shader.numUniformBuffers = value;
+            info->got_attribute[ShaderNUniforms] = true;
             return true;
         }
         else if (parse_attribute_value(attribute, "nSamplers", out)) {
@@ -324,21 +394,41 @@ namespace bolt
                 return false;
             }
 
+            if (info->got_attribute[ShaderNSamplers])
+            {
+                log_warning("Repeated shader attribute in asset manifest, %.*s overriding the earlier result", out.size, out.data);
+            }
+
             shader.numSamplers = value;
+            info->got_attribute[ShaderNSamplers] = true;
             return true;
         }
         else if (parse_attribute_value(attribute, "nTextures", out)) {
             bool success = false;
             int value = string_to_integer(out, &success);
             if (!success) return false;
+
+            if (info->got_attribute[ShaderNTextures])
+            {
+                log_warning("Repeated shader attribute in asset manifest, %.*s overriding the earlier result", out.size, out.data);
+            }
+
             shader.numStorageTextures = value;
+            info->got_attribute[ShaderNTextures] = true;
             return true;
         }
         else if (parse_attribute_value(attribute, "nStorageBuffers", out)) {
             bool success = false;
             int value = string_to_integer(out, &success);
             if (!success) return false;
+
+            if (info->got_attribute[ShaderNStorageBuffers])
+            {
+                log_warning("Repeated shader attribute in asset manifest, %.*s overriding the earlier result", out.size, out.data);
+            }
+
             shader.numStorageBuffers = value;
+            info->got_attribute[ShaderNStorageBuffers] = true;
             return true;
         }
 

@@ -1506,7 +1506,6 @@ namespace bolt
 
     bool RenderContext::resize_gpu_buffer(GPUBuffer& buffer, u32 nsize)
     {
-        // @todo @fix use SDL_CopyGPUBufferToBuffer instead
         if (buffer.size < nsize)
         {
     #if GRAPHICS_DEBUG
@@ -1922,10 +1921,6 @@ namespace bolt
 
     bool RenderContext::defragment_mesh_data()
     {
-        // allocate a new vertex buffer
-        // copy mesh data from the old buffers to the new buffers
-        // destroy the old buffers
-
         ASSERT(frame.copy_pass);
 
         u32 live_vertices = 0;
