@@ -7,13 +7,13 @@ namespace bolt
 
     bool init_draw_util(RenderContext *render)
     {
-        draw_util.quads = render->make_instance_draw_group(MeshQuad, 64);
-        draw_util.circles = render->make_instance_draw_group(MeshCircle, 64);
-        draw_util.arrows = render->make_instance_draw_group(MeshArrow, 64);
+        draw_util.quads = render->make_instance_draw_group(MeshId(MeshQuad), 64);
+        draw_util.circles = render->make_instance_draw_group(MeshId(MeshCircle), 64);
+        draw_util.arrows = render->make_instance_draw_group(MeshId(MeshArrow), 64);
 
-        draw_util.quads_sw = render->make_unlit_draw_group(MeshQuad, 64, 0);
-        draw_util.circles_sw = render->make_unlit_draw_group(MeshCircle, 64, 0);
-        draw_util.arrows_sw = render->make_unlit_draw_group(MeshArrow, 64, 0);
+        draw_util.quads_sw = render->make_unlit_draw_group(MeshId(MeshQuad), 64, 0);
+        draw_util.circles_sw = render->make_unlit_draw_group(MeshId(MeshCircle), 64, 0);
+        draw_util.arrows_sw = render->make_unlit_draw_group(MeshId(MeshArrow), 64, 0);
 
         return true;
     }

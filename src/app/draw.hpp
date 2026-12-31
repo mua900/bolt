@@ -5,7 +5,6 @@
 #include "text.hpp"
 #include "camera.hpp"
 #include "shape.hpp"
-
 #include "config.hpp"
 
 #include "util/common.hpp"
@@ -47,7 +46,6 @@ namespace bolt
     const Colorf ClearColorDefault = Colorf(0.5, 0.6, 0.8);
     const Colorf LightClearColorDefault = Colorf(0, 0, 0);
 
-    // change if you want
     const int InitTransferBufferSize = 16 * 1024;
     const int InitVertexBufferSize = 1024;
     const int InitIndexBufferSize = 16 * 1024;
@@ -183,23 +181,33 @@ namespace bolt
         {}
     };
 
-    // index to RenderContext.mesh_ref
-    using MeshId = u32;
+    struct MeshId
+    {
+        u16 index = 0;
+        u16 is_frame = 0;
+        // u16 generation = 0;
 
-    #define MESH_INVALID u32(-1)
+        MeshId() {}
+        explicit MeshId(u16 idx) : index(idx) {}
+        MeshId(u16 idx, u16 frame) : index(idx), is_frame(frame) {}
 
-    // would we ever need 32 bit indices?
+        bool is_valid() const { return index != 0xffff; }
+        bool operator==(MeshId other) const { return index == other.index && is_frame == other.is_frame; }
+        bool operator!=(MeshId other) const { return index != other.index || is_frame != other.is_frame; }
+    };
+
+    inline MeshId MeshInvalid = MeshId(0xffff);
 
     struct MeshData
     {
-        MeshId mesh = 0;
+        MeshId mesh = MeshInvalid;
         DArray<Vertex> vertices;
         DArray<u16> indices;
     };
 
     struct MeshInstanceData
     {
-        MeshId mesh = 0;
+        MeshId mesh = MeshInvalid;
         DArray<VertexInstance> vertices = {};
         DArray<u16> indices = {};
     };
@@ -237,6 +245,7 @@ namespace bolt
         MeshReference mesh = {};
         Texture texture = TEXTURE_INVALID;
 
+        // you manage the lifetime of this
         mat4* matrix = {};
         DrawMatrixUsage matrix_usage = {};
     };
@@ -250,7 +259,10 @@ namespace bolt
         MeshDataSize(int vc, int ic) : vertex_count(vc), index_count(ic) {}
     };
 
-    #define DRAW_GROUP_IS_NOT_EFFECTED_BY_PPU BIT(0)
+    enum DrawGroupFlags
+    {
+        DrawGroupIgnorePPU = BIT(0),
+    };
 
     struct DrawGroup
     {
@@ -266,6 +278,7 @@ namespace bolt
         u32 next = 0;
         u32 flags = 0;
 
+        // you manage the lifetime of this
         mat4* matrix = {};
         DrawMatrixUsage matrix_usage = {};
     };
@@ -304,7 +317,7 @@ namespace bolt
     enum PrimitiveType
     {
         TriangleList = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
-        LineList = SDL_GPU_PRIMITIVETYPE_LINELIST,
+        // @todo TriangleStrip = SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP,
     };
 
     struct GraphicsPipelineParameters
@@ -368,6 +381,31 @@ namespace bolt
     {
         Texture target = {};
         SDL_Surface *src = nullptr;
+    };
+
+    struct MeshUploadInfo
+    {
+        u32 vertex_size = 0;
+        u32 index_size = 0;
+        int vertex_buffer = 0;
+        int index_buffer = 0;
+        bool predefined_buffers = false; // if this is true vertex_buffer and index_buffer aren't used
+        bool to_per_frame = false; // only relevant if predefined_buffers is true
+
+        BufferHandle get_vertex_buffer(RenderContext *render);
+        BufferHandle get_index_buffer(RenderContext *render);
+    };
+
+    struct MeshUpload
+    {
+        DArray<MeshData> payload = {};
+        MeshUploadInfo info = {};
+    };
+
+    struct MeshInstanceUpload
+    {
+        DArray<MeshInstanceData> payload = {};
+        MeshUploadInfo info = {};
     };
 
     enum GPUBufferUsage : u32 {
@@ -477,8 +515,12 @@ namespace bolt
 
         BufferHandle vertex_buffer = {};
         BufferHandle index_buffer = {};
+        BufferHandle vertex_buffer_frame = {};
+        BufferHandle index_buffer_frame = {};
         BufferHandle vertex_instance_buffer = {};
         BufferHandle index_instance_buffer = {};
+        BufferHandle vertex_instance_frame = {};
+        BufferHandle index_instance_frame = {};
         BufferHandle instance_buffer = {};
         BufferHandle light_buffer = {};
 
@@ -501,19 +543,14 @@ namespace bolt
         FrameContext frame = {};
 
         // the user can register meshes so that they can use them with draw groups and do instanced draw calls with them
-        // @todo a way to remove existing shapes or to define frame only shapes
         FreeArray<MeshReference> mesh_ref = {};
-        // DArray<MeshReference> mesh_ref = {};
-
-        // @todo
-        DArray<MeshReference> frame_mesh = {};
+        DArray<MeshReference> mesh_ref_frame = {};
 
         // takes ownership of it
         // frees the data as it is done uploading it
-        DArray<MeshData> mesh_upload_frame = {};
-        size_t mesh_upload_frame_size = 0;
-        DArray<MeshInstanceData> mesh_instance_upload_frame = {};
-        size_t mesh_instance_upload_frame_size = 0;
+        MeshUpload mesh_upload = {};
+        MeshInstanceUpload mesh_instance_upload = {};
+        MeshInstanceUpload mesh_instance_frame = {};
 
         // different graphics pipelines so seperate in memory
         DArray<MeshDraw> frameMeshDraw = {};
@@ -596,8 +633,26 @@ namespace bolt
         DrawId make_unlit_draw_group(MeshId mesh, int init_size, int layer);
         DrawId make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size, int layer);
 
+        void set_mesh(MeshId id, MeshReference ref)
+        {
+            if (!id.is_valid()) panic("Trying to set invalid mesh id");
+
+            if (id.is_frame) mesh_ref_frame[id.index] = ref;
+            else             mesh_ref[id.index] = ref;
+        }
+
+        MeshReference get_mesh(MeshId id)
+        {
+            if (!id.is_valid()) return MeshReference::get_invalid();
+
+            if (id.is_frame) return mesh_ref_frame[id.index];
+            else             return mesh_ref[id.index];
+        }
+
         MeshId make_mesh(MeshInstanceData& mesh);
         void remove_mesh(MeshId id);
+        MeshId make_mesh_frame(MeshInstanceData& mesh);
+        MeshId make_mesh_upload(MeshInstanceUpload& upload, MeshInstanceData& mesh);
 
         bool defragment_mesh_data();
 
@@ -726,7 +781,7 @@ namespace bolt
     // convenience
     void draw(RenderContext& render, Draw d, DrawId groupId);
 
-    InstanceData get_instance_data(Draw& d, float pixelsPerUnit);
+    InstanceData get_instance_data(const Draw& d, float pixelsPerUnit);
 
     u16 pack_unorm16(float x, float range);
     float unpack_unorm16(u16 x, float range);

@@ -44,7 +44,7 @@ void input(void *user, bolt::Application *app)
     bolt::UiState *ui = app->get_active_ui();
     if (ui)
     {
-        if (app->input.mouse.buttonFlags & MOUSE_LEFT_MASK)
+        if (app->input.mouse.buttonFlags & bolt::MouseLeftMask)
         {
             auto p = bolt::get_screen_to_world(app->input.mouse.pos, app->active_camera, app->render.pixels_per_unit, app->render.render_size);
             bolt::TextButton *button = ui->get_button_on_position(p);

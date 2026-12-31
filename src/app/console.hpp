@@ -28,8 +28,7 @@ namespace bolt
 
     void console_update_t(float dt);
 
-    // not yet implemented
-    void process_command(Application *app, ApplicationConsole *console, String command);
+    // @todo api to register user commands
 } // namespace
 
 #endif // CONSOLE_HPP

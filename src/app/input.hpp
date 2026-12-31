@@ -12,33 +12,13 @@ namespace bolt
 
     using MouseButton = SDL_MouseButtonFlags;
 
-    #define MOUSE_LEFT   SDL_BUTTON_LEFT
-    #define MOUSE_MIDDLE SDL_BUTTON_MIDDLE
-    #define MOUSE_RIGHT  SDL_BUTTON_RIGHT
+    inline constexpr SDL_MouseButtonFlags MouseLeft = SDL_BUTTON_LEFT;
+    inline constexpr SDL_MouseButtonFlags MouseMiddle = SDL_BUTTON_MIDDLE;
+    inline constexpr SDL_MouseButtonFlags MouseRight = SDL_BUTTON_RIGHT;
 
-    #define MOUSE_LEFT_MASK   SDL_BUTTON_LMASK
-    #define MOUSE_MIDDLE_MASK SDL_BUTTON_MMASK
-    #define MOUSE_RIGHT_MASK  SDL_BUTTON_RMASK
-
-	// @todo remove
-    #define KEY_W       SDL_SCANCODE_W
-    #define KEY_D       SDL_SCANCODE_D
-    #define KEY_S       SDL_SCANCODE_S
-    #define KEY_A       SDL_SCANCODE_A
-    #define KEY_Q       SDL_SCANCODE_Q
-    #define KEY_E       SDL_SCANCODE_E
-    #define KEY_X       SDL_SCANCODE_X
-    #define KEY_Z       SDL_SCANCODE_Z
-    #define KEY_C       SDL_SCANCODE_C
-    #define KEY_SPACE   SDL_SCANCODE_SPACE
-    #define KEY_RETURN  SDL_SCANCODE_RETURN
-    #define KEY_UP      SDL_SCANCODE_UP
-    #define KEY_DOWN    SDL_SCANCODE_DOWN
-    #define KEY_RIGHT   SDL_SCANCODE_RIGHT
-    #define KEY_LEFT    SDL_SCANCODE_LEFT
-    #define KEY_ESCAPE  SDL_SCANCODE_ESCAPE
-
-    #define KEYMOD_LEFT_SHIFT SDL_KMOD_LSHIFT
+    inline constexpr SDL_MouseButtonFlags MouseLeftMask = SDL_BUTTON_LMASK;
+    inline constexpr SDL_MouseButtonFlags MouseMiddleMask = SDL_BUTTON_MMASK;
+    inline constexpr SDL_MouseButtonFlags MouseRightMask = SDL_BUTTON_RMASK;
 
     using Scancode = SDL_Scancode;
 
@@ -55,8 +35,8 @@ namespace bolt
     };
 
     struct KeyboardAxis {
-        SDL_Scancode negative;
-        SDL_Scancode positive;
+        SDL_Scancode negative = {};
+        SDL_Scancode positive = {};
 
         KeyboardAxis() {}
         KeyboardAxis(SDL_Scancode neg, SDL_Scancode pos)
@@ -65,8 +45,8 @@ namespace bolt
     };
 
     struct KeyboardVector {
-        KeyboardAxis x;
-        KeyboardAxis y;
+        KeyboardAxis x = {};
+        KeyboardAxis y = {};
 
         KeyboardVector() {}
         KeyboardVector(KeyboardAxis p_x, KeyboardAxis p_y)

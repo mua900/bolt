@@ -28,9 +28,10 @@ namespace bolt
         // @todo
     #elif SDL_PLATFORM_MACOS
         // @todo
+    #elif SDL_PLATFORM_ANDROID
+        // @todo
     #elif SDL_PLATFORM_EMSCRIPTEN
         // @todo
-    #elif SDL_PLATFORM_ANDROID
     #endif
     };
 
@@ -45,6 +46,7 @@ namespace bolt
 
     // @todo figure out a way to get that info in other platforms
     // only works on windows using dxgi, no-op everywhere else
+    // returns wheter it got the info or not
     bool get_process_video_memory_info(PlatformContext* platform, VideoMemoryInfo* info);
 } // namespace
 

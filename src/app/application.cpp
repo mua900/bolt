@@ -734,7 +734,7 @@ namespace bolt
                         Font f = catalog.get_font(field->fontId);
                         field->update_text(render, f, true);
 
-                        if (input.keyboard.mod_state & KEYMOD_LEFT_SHIFT)
+                        if (input.keyboard.mod_state & SDL_KMOD_LSHIFT)
                         {
                             field->m_selection_point = selectionPos;
                         }
@@ -761,7 +761,7 @@ namespace bolt
                         Font f = catalog.get_font(field->fontId);
                         field->update_text(render, f, true);
 
-                        if (input.keyboard.mod_state & KEYMOD_LEFT_SHIFT)
+                        if (input.keyboard.mod_state & SDL_KMOD_LSHIFT)
                         {
                             field->m_selection_point = selectionPos;
                         }
@@ -821,7 +821,7 @@ namespace bolt
     		return true;
     	}
 
-        if ((input.mouse.buttonFlags & MOUSE_LEFT_MASK) && ui && !ui->get_drag_info() && !ui->doing_resize())
+        if ((input.mouse.buttonFlags & MouseLeftMask) && ui && !ui->get_drag_info() && !ui->doing_resize())
         {
             input.mouse.dragPosition = input.mouse.pos;
             input.mouse.drag = true;
@@ -841,7 +841,7 @@ namespace bolt
             return;
         }
 
-        if (button & MOUSE_LEFT_MASK)
+        if (button & MouseLeftMask)
         {
             // @todo maybe button interactions should be on button up
 

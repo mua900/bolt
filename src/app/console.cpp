@@ -4,6 +4,8 @@
 namespace bolt
 {
 
+    void process_command(Application *app, ApplicationConsole *console, String command);
+
     struct ConsoleHistory
     {
         DArray<StringReference> command_history = {};
@@ -17,7 +19,7 @@ namespace bolt
 
     bool init_console(RenderContext *render)
     {
-        console_draw = render->make_unlit_draw_group(MeshQuad, 32, 1);
+        console_draw = render->make_unlit_draw_group(MeshId(MeshQuad), 32, 1);
         if (!console_draw.is_valid()) return false;
         return true;
     }

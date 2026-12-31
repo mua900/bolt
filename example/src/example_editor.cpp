@@ -20,7 +20,7 @@ bool handleEvent(SDL_Event event, void* user, bolt::Application *app)
 	{
 		switch (event.key.scancode)
 		{
-			case KEY_ESCAPE:
+			case SDL_SCANCODE_ESCAPE:
 			{
 				app->quit = true;
 				return true;

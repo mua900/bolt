@@ -159,10 +159,6 @@ namespace bolt
         }
     };
 
-    enum Text_Input_Target : u8 {
-        NO_TARGET,
-    };
-
     constexpr Color TextCursorColor (0x33, 0x56, 0x74, 0xDD);
 
     struct TextSelection

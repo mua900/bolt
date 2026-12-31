@@ -27,7 +27,7 @@ namespace bolt
     // unused
     void draw_generic(RenderContext& render, GraphicsPipeline& pipeline);
 
-    void draw_mesh(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass, int instance_buffer, int instance_size);
+    void draw_mesh_group(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass, int vertex_buffer, int index_buffer, int instance_buffer, int instance_size);
     void draw_quads_texture(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass);
 
     void generate_quad_mesh(MeshInstanceData *data, MeshReference* mesh);
@@ -38,10 +38,10 @@ namespace bolt
     void upload_frame_instance_data(RenderContext& render);
     bool copy_frame_light_data(RenderContext& render);
     void upload_frame_light_data(RenderContext& render);
-    bool copy_frame_mesh_instance_data(RenderContext& render);
-    void upload_frame_mesh_instance_data(RenderContext& render);
-    bool copy_frame_mesh_data(RenderContext& render);
-    void upload_frame_mesh_data(RenderContext& render);
+    bool copy_frame_mesh_instance_data(RenderContext& render, MeshInstanceUpload& upload);
+    void upload_frame_mesh_instance_data(RenderContext& render, MeshInstanceUpload& upload);
+    bool copy_frame_mesh_data(RenderContext& render, MeshUpload& upload);
+    void upload_frame_mesh_data(RenderContext& render, MeshUpload& upload);
     void upload_frame_texture_data(RenderContext& render);
 
     void reset_frame_data(RenderContext& render)
@@ -56,6 +56,8 @@ namespace bolt
 
         render.frameMeshDraw.discard_data();
         render.frameMeshDrawTex.discard_data();
+
+        render.mesh_ref_frame.discard_data();
 
         for (auto& upload : render.frameTexture)
         {
@@ -80,14 +82,18 @@ namespace bolt
     bool copy_frame_data(RenderContext& render) {
         if (!copy_frame_instance_data(render)) return false;
         if (render.doLighting && !copy_frame_light_data(render)) return false;
-        if (!copy_frame_mesh_instance_data(render)) return false;
+        if (!copy_frame_mesh_data(render, render.mesh_upload)) return false;
+        if (!copy_frame_mesh_instance_data(render, render.mesh_instance_upload)) return false;
+        if (!copy_frame_mesh_instance_data(render, render.mesh_instance_frame)) return false;
         return true;
     }
 
     void upload_frame_data(RenderContext& render) {
         upload_frame_instance_data(render);
         if (render.doLighting) upload_frame_light_data(render);
-        upload_frame_mesh_instance_data(render);
+        upload_frame_mesh_data(render, render.mesh_upload);
+        upload_frame_mesh_instance_data(render, render.mesh_instance_upload);
+        upload_frame_mesh_instance_data(render, render.mesh_instance_frame);
         upload_frame_texture_data(render);
     }
 
@@ -146,7 +152,7 @@ namespace bolt
             {
                 if (group.used > 0)
                 {
-                    draw_mesh(context, group, context.frame.render_pass, context.instance_buffer, sizeof(InstanceData));
+                    draw_mesh_group(context, group, context.frame.render_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.instance_buffer, sizeof(InstanceData));
                 }
             }
         }
@@ -184,7 +190,7 @@ namespace bolt
                     }
                     else
                     {
-                        draw_mesh(context, group, context.frame.render_pass, context.instance_buffer, sizeof(InstanceData));
+                        draw_mesh_group(context, group, context.frame.render_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.instance_buffer, sizeof(InstanceData));
                     }
                 }
             }
@@ -209,7 +215,7 @@ namespace bolt
 
             DrawGroup lightGroup = {
                 TEXTURE_INVALID,
-                MeshQuad,
+                MeshId(MeshQuad),
                 0,
                 context.lights.size(),
                 context.lights.size(),
@@ -220,7 +226,7 @@ namespace bolt
             };
             GraphicsPipeline& pipelineLight = context.graphics.get(context.graphics_light);
             SDL_BindGPUGraphicsPipeline(context.frame.light_pass, pipelineLight.pipeline);
-            draw_mesh(context, lightGroup, context.frame.light_pass, context.light_buffer, sizeof(PointLight));
+            draw_mesh_group(context, lightGroup, context.frame.light_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.light_buffer, sizeof(PointLight));
 
             context.end_light_pass();
 
@@ -319,7 +325,7 @@ namespace bolt
                 {
                     if (group.used > 0)
                     {
-                        draw_mesh(context, group, context.frame.unlit_pass, context.instance_buffer, sizeof(InstanceData));
+                        draw_mesh_group(context, group, context.frame.unlit_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.instance_buffer, sizeof(InstanceData));
                     }
                 }
             }
@@ -963,8 +969,12 @@ namespace bolt
 
         SDL_GPUBuffer* vertex_buffer = SDL_CreateGPUBuffer(render->device, &vertexBufferCI);
         SDL_GPUBuffer* index_buffer = SDL_CreateGPUBuffer(render->device, &indexBufferCI);
+        SDL_GPUBuffer* vertex_frame = SDL_CreateGPUBuffer(render->device, &vertexBufferCI);
+        SDL_GPUBuffer* index_frame = SDL_CreateGPUBuffer(render->device, &indexBufferCI);
         SDL_GPUBuffer* vertex_instance_buffer = SDL_CreateGPUBuffer(render->device, &vertexBufferCI);
         SDL_GPUBuffer* index_instance_buffer = SDL_CreateGPUBuffer(render->device, &indexBufferCI);
+        SDL_GPUBuffer* vertex_instance_frame = SDL_CreateGPUBuffer(render->device, &vertexBufferCI);
+        SDL_GPUBuffer* index_instance_frame = SDL_CreateGPUBuffer(render->device, &indexBufferCI);
         SDL_GPUBuffer* instance_buffer = SDL_CreateGPUBuffer(render->device, &instanceBufferCI);
         SDL_GPUBuffer* light_buffer = nullptr;
         if (conf->doLights)
@@ -1066,7 +1076,6 @@ namespace bolt
             }
         }
 
-
         SDL_GPUTexture *depth_target = nullptr;
         {
             // to suppress a d3d12 warning
@@ -1136,8 +1145,12 @@ namespace bolt
         render->graphics_composition = render->graphics.add(GraphicsPipeline(pipeline_parameters_composition, pipeline_composition, true, false));
         render->vertex_buffer = render->buffers.add(GPUBuffer(vertex_buffer, GPUBufferVertex, InitVertexBufferSize, false));
         render->index_buffer = render->buffers.add(GPUBuffer(index_buffer, GPUBufferIndex, InitIndexBufferSize, false));
+        render->vertex_buffer_frame = render->buffers.add(GPUBuffer(vertex_frame, GPUBufferVertex, InitVertexBufferSize, true));
+        render->index_buffer_frame = render->buffers.add(GPUBuffer(index_frame, GPUBufferIndex, InitIndexBufferSize, true));
         render->vertex_instance_buffer = render->buffers.add(GPUBuffer(vertex_instance_buffer, GPUBufferVertex, InitVertexBufferSize, false));
         render->index_instance_buffer = render->buffers.add(GPUBuffer(index_instance_buffer, GPUBufferIndex, InitIndexBufferSize, false));
+        render->vertex_instance_frame = render->buffers.add(GPUBuffer(vertex_instance_frame, GPUBufferVertex, InitVertexBufferSize, true));
+        render->index_instance_frame = render->buffers.add(GPUBuffer(index_instance_frame, GPUBufferIndex, InitIndexBufferSize, true));
         render->instance_buffer = render->buffers.add(GPUBuffer(instance_buffer, GPUBufferVertex, InitInstanceBufferSize, true));
         render->light_buffer = render->buffers.add(GPUBuffer(light_buffer, GPUBufferVertex, InitInstanceBufferSize, false));
         render->render_target = render_target;
@@ -1506,6 +1519,7 @@ namespace bolt
 
     bool RenderContext::resize_gpu_buffer(GPUBuffer& buffer, u32 nsize)
     {
+        // @todo copy data over if the buffer is not marked as per frame
         if (buffer.size < nsize)
         {
     #if GRAPHICS_DEBUG
@@ -1682,14 +1696,14 @@ namespace bolt
         }
     }
 
-    bool copy_frame_mesh_data(RenderContext& render)
+    bool copy_frame_mesh_data(RenderContext& render, MeshUpload& upload)
     {
-        if (render.mesh_upload_frame.size() > 0)
+        if (upload.payload.size() > 0)
         {
             u8 *buffer = (u8*) SDL_MapGPUTransferBuffer(render.device, render.vertex_transfer_buffer.buffer, false);
             if (!buffer) return false;
             size_t offset = 0;
-            for (MeshData& data : render.mesh_upload_frame)
+            for (MeshData& data : upload.payload)
             {
                 size_t vertex_size = data.vertices.size() * sizeof(Vertex);
                 Vertex *vertices = (Vertex*) (buffer + offset);
@@ -1698,7 +1712,7 @@ namespace bolt
                 offset += vertex_size;
             }
 
-            for (MeshData& data : render.mesh_upload_frame)
+            for (MeshData& data : upload.payload)
             {
                 size_t index_size = data.indices.size() * sizeof(u16);
                 u16 *indices = (u16*) (buffer + offset);
@@ -1706,16 +1720,25 @@ namespace bolt
                 memcpy(indices, data.indices.data(), index_size);
                 offset += index_size;
             }
+
+            SDL_UnmapGPUTransferBuffer(render.device, render.vertex_transfer_buffer.buffer);
         }
 
         return true;
     }
 
-    void upload_frame_mesh_data(RenderContext& render)
+    void upload_frame_mesh_data(RenderContext& render, MeshUpload& upload)
     {
-        if (render.mesh_upload_frame.size() > 0)
+        if (upload.payload.size() > 0)
         {
-            for (MeshData& mesh : render.mesh_upload_frame)
+            BufferHandle vb_handle = upload.info.predefined_buffers ?
+                (upload.info.to_per_frame ? render.vertex_buffer_frame : render.vertex_buffer) :
+                upload.info.vertex_buffer;
+            BufferHandle ib_handle = upload.info.predefined_buffers ?
+                (upload.info.to_per_frame ? render.index_buffer_frame : render.index_buffer) :
+                upload.info.index_buffer;
+
+            for (MeshData& mesh : upload.payload)
             {
                 MeshReference reference = {};
 
@@ -1728,7 +1751,7 @@ namespace bolt
                 vertex_source.transfer_buffer = render.vertex_transfer_buffer.buffer;
                 vertex_source.offset = 0;
 
-                GPUBuffer& vertex_buffer = render.buffers.get_ref(render.vertex_buffer);
+                GPUBuffer& vertex_buffer = render.buffers.get_ref(vb_handle);
                 vertex_destination.buffer = vertex_buffer.buffer;
                 vertex_destination.offset = vertex_buffer.used;
                 vertex_destination.size = vertex_byte;
@@ -1739,7 +1762,7 @@ namespace bolt
                 index_source.transfer_buffer = render.vertex_transfer_buffer.buffer;
                 index_source.offset = vertex_byte;
 
-                GPUBuffer& index_buffer = render.buffers.get_ref(render.index_instance_buffer);
+                GPUBuffer& index_buffer = render.buffers.get_ref(ib_handle);
                 index_destination.buffer = index_buffer.buffer;
                 index_destination.offset = index_buffer.used;
                 index_destination.size = index_byte;
@@ -1757,26 +1780,25 @@ namespace bolt
                 reference.vertex_buffer = render.vertex_buffer;
                 reference.index_buffer = render.index_buffer;
 
-                render.mesh_ref[mesh.mesh] = reference;
+                render.set_mesh(mesh.mesh, reference);
 
                 mesh.vertices.reset();
                 mesh.indices.reset();
             }
 
-            render.mesh_upload_frame.reset();
-            render.mesh_upload_frame_size = 0;
+            upload.payload.reset();
         }
     }
 
-    bool copy_frame_mesh_instance_data(RenderContext& render)
+    bool copy_frame_mesh_instance_data(RenderContext& render, MeshInstanceUpload& upload)
     {
-        if (render.mesh_instance_upload_frame.size() > 0)
+        if (upload.payload.size() > 0)
         {
             u8 *buffer = (u8*) SDL_MapGPUTransferBuffer(render.device, render.instance_transfer_buffer.buffer, false);
             if (!buffer) return false;
 
             size_t offset = 0;
-            for (MeshInstanceData& data : render.mesh_instance_upload_frame)
+            for (MeshInstanceData& data : upload.payload)
             {
                 size_t vertex_size = data.vertices.size() * sizeof(VertexInstance);
                 VertexInstance *vertices = (VertexInstance*) (buffer + offset);
@@ -1786,7 +1808,7 @@ namespace bolt
                 offset += vertex_size;
             }
 
-            for (MeshInstanceData& data : render.mesh_instance_upload_frame)
+            for (MeshInstanceData& data : upload.payload)
             {
                 size_t index_size = data.indices.size() * sizeof(u16);
                 u16 *indices = (u16*) (buffer + offset);
@@ -1795,16 +1817,25 @@ namespace bolt
 
                 offset += index_size;
             }
+
+            SDL_UnmapGPUTransferBuffer(render.device, render.instance_transfer_buffer.buffer);
         }
 
         return true;
     }
 
-    void upload_frame_mesh_instance_data(RenderContext& render)
+    void upload_frame_mesh_instance_data(RenderContext& render, MeshInstanceUpload& upload)
     {
-        if (render.mesh_instance_upload_frame.size() > 0)
+        if (upload.payload.size() > 0)
         {
-            for (auto& mesh : render.mesh_instance_upload_frame)
+            BufferHandle vb_handle = upload.info.predefined_buffers ?
+                (upload.info.to_per_frame ? render.vertex_instance_frame : render.vertex_instance_buffer) :
+                upload.info.vertex_buffer;
+            BufferHandle ib_handle = upload.info.predefined_buffers ?
+                (upload.info.to_per_frame ? render.index_instance_frame : render.index_instance_buffer) :
+                upload.info.index_buffer;
+
+            for (auto& mesh : upload.payload)
             {
                 MeshReference reference = {};
 
@@ -1817,7 +1848,7 @@ namespace bolt
                 vertex_source.transfer_buffer = render.instance_transfer_buffer.buffer;
                 vertex_source.offset = 0;
 
-                GPUBuffer& vertex_buffer = render.buffers.get_ref(render.vertex_instance_buffer);
+                GPUBuffer& vertex_buffer = render.buffers.get_ref(vb_handle);
                 vertex_destination.buffer = vertex_buffer.buffer;
                 vertex_destination.offset = vertex_buffer.used;
                 vertex_destination.size = vertex_byte;
@@ -1828,7 +1859,7 @@ namespace bolt
                 index_source.transfer_buffer = render.instance_transfer_buffer.buffer;
                 index_source.offset = vertex_byte;
 
-                GPUBuffer& index_buffer = render.buffers.get_ref(render.index_instance_buffer);
+                GPUBuffer& index_buffer = render.buffers.get_ref(ib_handle);
                 index_destination.buffer = index_buffer.buffer;
                 index_destination.offset = index_buffer.used;
                 index_destination.size = index_byte;
@@ -1846,14 +1877,13 @@ namespace bolt
                 reference.vertex_buffer = render.vertex_instance_buffer;
                 reference.index_buffer = render.index_instance_buffer;
 
-                render.mesh_ref[mesh.mesh] = reference;
+                render.set_mesh(mesh.mesh, reference);
 
                 mesh.vertices.reset();
                 mesh.indices.reset();
             }
 
-            render.mesh_instance_upload_frame.reset();
-            render.mesh_instance_upload_frame_size = 0;
+            upload.payload.reset();
         }
     }
 
@@ -2190,7 +2220,7 @@ namespace bolt
 
     DrawId RenderContext::make_draw_group(GraphicsPipelineId id, Texture texture, int init_size)
     {
-        return make_draw_group_mesh(MeshQuad, id, texture, init_size);
+        return make_draw_group_mesh(MeshId(MeshQuad), id, texture, init_size);
     }
 
     DrawId RenderContext::make_draw_group_mesh(MeshId mesh, GraphicsPipelineId id, Texture texture, int init_size)
@@ -2243,37 +2273,66 @@ namespace bolt
 
     void RenderContext::remove_mesh(MeshId id)
     {
-        mesh_ref.remove(id);
+        if (id.is_frame)
+        {
+            // don't worry about it
+        }
+        else
+        {
+            mesh_ref.remove(id.index);
+        }
     }
 
-    MeshId RenderContext::make_mesh(MeshInstanceData& data)
+    MeshId RenderContext::make_mesh_upload(MeshInstanceUpload& upload, MeshInstanceData& data)
     {
         // this data will be uploaded and this reference set in the copy pass this frame
         MeshReference reference = MeshReference::get_invalid();
 
-        u32 data_size = data.vertices.size() * sizeof(VertexInstance) + data.indices.size() * sizeof(u16);
-        u32 needed_size = mesh_instance_upload_frame_size + data_size;
+        u32 vsize = data.vertices.size() * sizeof(VertexInstance);
+        u32 isize = data.indices.size() * sizeof(u16);
+        u32 vertex_needed = upload.info.vertex_size + vsize;
+        u32 index_needed = upload.info.index_size + isize;
+        u32 needed_size = vertex_needed + index_needed;
+
+        BufferHandle vb = upload.info.get_vertex_buffer(this);
+        BufferHandle ib = upload.info.get_index_buffer(this);
 
         if (!resize_transfer_buffer(instance_transfer_buffer, needed_size))
         {
-            return MESH_INVALID;
+            return MeshInvalid;
         }
 
-        if (!resize_gpu_buffer(buffers.get_ref(vertex_instance_buffer), needed_size))
+        if (!resize_gpu_buffer(buffers.get_ref(vb), vertex_needed))
         {
-            return MESH_INVALID;
+            return MeshInvalid;
         }
 
-        MeshId mesh = mesh_ref.add(reference);
+        if (!resize_gpu_buffer(buffers.get_ref(ib), index_needed))
+        {
+            return MeshInvalid;
+        }
+
+        MeshId mesh = MeshId(mesh_ref.add(reference), 0);
 
         data.mesh = mesh;
-        mesh_instance_upload_frame.add(data);
+        upload.payload.add(data);
         data.vertices.reset_fields();
         data.indices.reset_fields();
 
-        mesh_instance_upload_frame_size += data_size;
+        upload.info.vertex_size += vsize;
+        upload.info.index_size += isize;
 
         return mesh;
+    }
+
+    MeshId RenderContext::make_mesh(MeshInstanceData& mesh)
+    {
+        return make_mesh_upload(mesh_instance_upload, mesh);
+    }
+
+    MeshId RenderContext::make_mesh_frame(MeshInstanceData& mesh)
+    {
+        return make_mesh_upload(mesh_instance_frame, mesh);
     }
 
     bool add_point_light(RenderContext& render, PointLight& light)
@@ -2366,11 +2425,11 @@ namespace bolt
     void draw(RenderContext& render, Draw d, DrawId groupId)
     {
         DrawGroup& group = render.get_draw_group(groupId);
-        InstanceData data = get_instance_data(d, (group.flags & DRAW_GROUP_IS_NOT_EFFECTED_BY_PPU) ? 1.0f : render.pixels_per_unit);
+        InstanceData data = get_instance_data(d, (group.flags & DrawGroupIgnorePPU) ? 1.0f : render.pixels_per_unit);
         queue_draw_group(render, data, groupId);
     }
 
-    InstanceData get_instance_data(Draw& d, float ppu)
+    InstanceData get_instance_data(const Draw& d, float ppu)
     {
         InstanceData data = {};
         data.x = d.position.x * ppu;
@@ -2443,7 +2502,7 @@ namespace bolt
         SDL_DrawGPUIndexedPrimitives(render.frame.render_pass, draw.mesh.index_count, 1, 0, 0, 0);
     }
 
-    void draw_mesh(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass, int instance_buffer, int instance_size)
+    void draw_mesh_group(RenderContext& render, DrawGroup& group, SDL_GPURenderPass* pass, int vertex_buffer, int index_buffer, int instance_buffer, int instance_size)
     {
         ASSERT(pass);
 
@@ -2452,15 +2511,16 @@ namespace bolt
         SDL_GPUBufferBinding vertex_bindings[2] = {};
         SDL_GPUBufferBinding index_binding = {};
 
-        MeshReference reference = render.mesh_ref[group.mesh];
+        ASSERT_DEBUG(!group.mesh.is_frame);
+        MeshReference reference = render.mesh_ref[group.mesh.index];
 
-        vertex_bindings[0].buffer = render.buffers[render.vertex_instance_buffer].buffer;
+        vertex_bindings[0].buffer = render.buffers.get_ref(vertex_buffer).buffer;
         vertex_bindings[0].offset = reference.vertex_offset;
 
         vertex_bindings[1].buffer = render.buffers[instance_buffer].buffer;
         vertex_bindings[1].offset = group.offset * instance_size;
 
-        index_binding.buffer = render.buffers[render.index_instance_buffer].buffer;
+        index_binding.buffer = render.buffers.get_ref(index_buffer).buffer;
         index_binding.offset = reference.index_offset;
 
         SDL_BindGPUVertexBuffers(pass, 0, vertex_bindings, 2);
@@ -2495,7 +2555,8 @@ namespace bolt
         index_binding.buffer = render.buffers[render.index_instance_buffer].buffer;
         index_binding.offset = 0;
 
-        MeshReference reference = render.mesh_ref[group.mesh];
+        ASSERT_DEBUG(!group.mesh.is_frame);
+        MeshReference reference = render.mesh_ref[group.mesh.index];
 
         SDL_BindGPUVertexBuffers(pass, 0, vertex_bindings, 2);
         SDL_BindGPUIndexBuffer(pass, &index_binding, SDL_GPU_INDEXELEMENTSIZE_16BIT);
@@ -2546,7 +2607,8 @@ namespace bolt
                 index_binding.offset = 0;
             }
 
-            MeshReference reference = render.mesh_ref[group.mesh];
+            ASSERT_DEBUG(!group.mesh.index);
+            MeshReference reference = render.mesh_ref[group.mesh.index];
 
             SDL_BindGPUVertexBuffers(render.frame.render_pass, 0, vertex_bindings, 2);
             SDL_BindGPUIndexBuffer(render.frame.render_pass, &index_binding, SDL_GPU_INDEXELEMENTSIZE_16BIT);
@@ -2656,6 +2718,20 @@ namespace bolt
 
         gp->pipeline = pipeline;
         return true;
+    }
+
+    BufferHandle MeshUploadInfo::get_vertex_buffer(RenderContext *render)
+    {
+        return predefined_buffers ?
+            (to_per_frame ? render->vertex_instance_frame : render->vertex_instance_buffer) :
+            vertex_buffer;
+    }
+
+    BufferHandle MeshUploadInfo::get_index_buffer(RenderContext *render)
+    {
+        return predefined_buffers ?
+            (to_per_frame ? render->index_instance_frame : render->index_instance_buffer) :
+            index_buffer;
     }
 
     // unit quad

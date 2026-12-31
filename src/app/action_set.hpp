@@ -11,7 +11,7 @@ namespace bolt {
     // actions that look for events instead of reading the current state
     // maybe they take callbacks or something
 
-    #define ACTION_MAX_INPUT 4
+    inline constexpr u32 ActionMaxInput = 4;
 
     // digital: MouseButton, KeyboardKey, GamepadButton
     // analog:  MouseMotion, MouseWheel, KeyboardAxis, KeyboardVector, GamepadAxis, GamepadVector
@@ -25,7 +25,7 @@ namespace bolt {
 
     struct Action
     {
-        Input input[ACTION_MAX_INPUT] = {};
+        Input input[ActionMaxInput] = {};
         int num_input = 0;
         AnalogInputBehavior analog_behavior = {};
         float threshold = 0;

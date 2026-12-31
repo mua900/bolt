@@ -47,7 +47,7 @@ namespace bolt {
 
 	bool Action::add_input(Input& in)
 	{
-		if (num_input < ACTION_MAX_INPUT)
+		if (num_input < ActionMaxInput)
 		{
 			input[num_input] = in;
 			num_input += 1;

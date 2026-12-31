@@ -1,6 +1,4 @@
-# you can change this to whatever suits you
-# there shouldn't be anything that actually requires a specific version if you aren't using a really old one
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.25)
 
 project(bolt VERSION "1.0.0")
 
@@ -29,6 +27,7 @@ add_library(bolt ${LINK_TYPE}
 	src/util/math_util.cpp
 	src/util/rng.hpp
 	src/util/rng.cpp
+	src/util/build.hpp
 
 	src/app/application.hpp
 	src/app/application.cpp
@@ -105,7 +104,25 @@ set_target_properties(
 	bolt PROPERTIES
 	C_STANDARD 23
 	CXX_STANDARD 23
+
+	# @todo export what's needed
+	# C_VISIBILITY_PRESET hidden
+	# CXX_VISIBILITY_PRESET hidden
+	# VISIBILITY_INLINES_HIDDEN TRUE
 )
+
+if (BOLT_SHARED)
+	set_target_properties(
+		bolt PROPERTIES
+		POSITION_INDEPENDENT_CODE TRUE
+	    WINDOWS_EXPORT_ALL_SYMBOLS FALSE
+		DEFINE_SYMBOL BOLT_DLL_EXPORT
+	)
+
+	target_compile_definitions(bolt INTERFACE BOLT_SHARED_BUILD)
+endif()
+
+target_compile_definitions(bolt PRIVATE BOLT_LIBRARY_BUILD)
 
 option(BUILD_EXAMPLE_PROGRAMS "Build the example programs" OFF)
 
@@ -132,6 +149,16 @@ if (BUILD_EXAMPLE_PROGRAMS)
 		)
 
 		add_executable(
+			example_new
+			example/src/example_new.cpp
+		)
+
+		add_executable(
+			example_mesh
+			example/src/example_mesh.cpp
+		)
+
+		add_executable(
 			example_editor
 			example/src/example_editor.cpp
 		)
@@ -152,12 +179,16 @@ if (BUILD_EXAMPLE_PROGRAMS)
 		)
 
 		target_include_directories(example PRIVATE src)
+		target_include_directories(example_new PRIVATE src)
+		target_include_directories(example_mesh PRIVATE src)
 		target_include_directories(example_editor PRIVATE src)
 		target_include_directories(example_util PRIVATE src)
 		target_include_directories(example_ui PRIVATE src)
 		target_include_directories(example_shader PRIVATE src)
 
 		target_link_libraries(example PUBLIC bolt)
+		target_link_libraries(example_new PUBLIC bolt)
+		target_link_libraries(example_mesh PUBLIC bolt)
 		target_link_libraries(example_editor PUBLIC bolt)
 		target_link_libraries(example_util PUBLIC bolt)
 		target_link_libraries(example_ui PUBLIC bolt)

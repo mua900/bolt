@@ -16,6 +16,8 @@ namespace bolt {
         // @todo
     #elif SDL_PLATFORM_ANDROID
     	// @todo
+    #elif SDL_PLATFORM_EMSCRIPTEN
+        // @todo
     #else
         #error Platform not recognized
     #endif
@@ -57,6 +59,8 @@ namespace bolt {
         return false;
     #elif SDL_PLATFORM_ANDROID
     	return false;
+    #elif SDL_PLATFORM_EMSCRIPTEN
+        return false;
     #endif
     }
 
@@ -66,8 +70,8 @@ namespace bolt {
         platform->dxgi_adapter3->Release();
     #elif SDL_PLATFORM_LINUX
     #elif SDL_PLATFORM_MACOS
-    #elif SDL_PLATFORM_EMSCRIPTEN
     #elif SDL_PLATFORM_ANDROID
+    #elif SDL_PLATFORM_EMSCRIPTEN
     #endif
     }
 
@@ -85,9 +89,9 @@ namespace bolt {
         return false;
     #elif SDL_PLATFORM_MACOS
         return false;
-    #elif SDL_PLATFORM_EMSCRIPTEN
-        return false;
     #elif SDL_PLATFORM_ANDROID
+        return false;
+    #elif SDL_PLATFORM_EMSCRIPTEN
         return false;
     #endif
     }

@@ -76,8 +76,8 @@ bool initialize(void *userdata, Application *app)
 
 	bolt::DrawId id = app->render.make_draw_group(app->render.graphics_instance_texture, texture, 4);
 	bolt::DrawId id_solid = app->render.make_draw_group(app->render.graphics_instance, TEXTURE_INVALID, 1024);
-	bolt::DrawId id_text = app->render.make_unlit_texture_draw_group(MeshQuad, text.texture, 1, 0);
-	bolt::DrawId id_text2 = app->render.make_unlit_texture_draw_group(MeshQuad, text2.texture, 1, 0);
+	bolt::DrawId id_text = app->render.make_unlit_texture_draw_group(MeshId(MeshQuad), text.texture, 1, 0);
+	bolt::DrawId id_text2 = app->render.make_unlit_texture_draw_group(MeshId(MeshQuad), text2.texture, 1, 0);
 	if (!(id.is_valid() && id_solid.is_valid() && id_text.is_valid() && id_text2.is_valid()))
 	{
 		return false;
@@ -199,7 +199,7 @@ bool initialize(void *userdata, Application *app)
 	bolt::add_point_light(app->render, light);
 	bolt::add_point_light(app->render, light2);
 
-	app->render.get_draw_group(id_solid).mesh = MeshArrow;//mesh;
+	app->render.get_draw_group(id_solid).mesh = mesh;
 
 	app->render.ambient_light = {
 		0.8,0.8,0.8,1
@@ -219,15 +219,16 @@ bool initialize(void *userdata, Application *app)
 	app->render.end_copy_pass();
 	app->render.submit_command_buffer();
 
-	app->active_camera = init_camera();
-	app->render.camera = &app->active_camera;
-
 	return true;
 }
 
 void draw(void *userdata, Application *app)
 {
 	State* state = (State*) userdata;
+
+	// this is a little bit of old code
+	// you might want to use the regular draw() version instead
+	// also look at draw_util.hpp for solid untextured shapes
 
 	MeshDraw draw = {};
 	draw.mesh = state->references.get(0);
