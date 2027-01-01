@@ -159,7 +159,9 @@ namespace bolt
             {
                 if (group.used > 0)
                 {
-                    draw_mesh_group(context, group, context.frame.render_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.instance_buffer, sizeof(InstanceData));
+                    BufferHandle vb = group.mesh.is_frame ? context.vertex_instance_frame : context.vertex_instance_buffer;
+                    BufferHandle ib = group.mesh.is_frame ? context.index_instance_frame : context.index_instance_buffer;
+                    draw_mesh_group(context, group, context.frame.render_pass, vb, ib, context.instance_buffer, sizeof(InstanceData));
                 }
             }
         }
@@ -197,7 +199,9 @@ namespace bolt
                     }
                     else
                     {
-                        draw_mesh_group(context, group, context.frame.render_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.instance_buffer, sizeof(InstanceData));
+                        BufferHandle vb = group.mesh.is_frame ? context.vertex_instance_frame : context.vertex_instance_buffer;
+                        BufferHandle ib = group.mesh.is_frame ? context.index_instance_frame : context.index_instance_buffer;
+                        draw_mesh_group(context, group, context.frame.render_pass, vb, ib, context.instance_buffer, sizeof(InstanceData));
                     }
                 }
             }
@@ -332,7 +336,9 @@ namespace bolt
                 {
                     if (group.used > 0)
                     {
-                        draw_mesh_group(context, group, context.frame.unlit_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.instance_buffer, sizeof(InstanceData));
+                        BufferHandle vb = group.mesh.is_frame ? context.vertex_instance_frame : context.vertex_instance_buffer;
+                        BufferHandle ib = group.mesh.is_frame ? context.index_instance_frame : context.index_instance_buffer;
+                        draw_mesh_group(context, group, context.frame.unlit_pass, vb, ib, context.instance_buffer, sizeof(InstanceData));
                     }
                 }
             }
@@ -994,9 +1000,9 @@ namespace bolt
             }
         }
 
-        if (!(vertex_instance_buffer && index_instance_buffer && instance_buffer))
+        if (!(vertex_instance_buffer && index_instance_buffer && instance_buffer && vertex_instance_frame && index_instance_frame))
         {
-            log_error("Couldn't create vertex buffer");
+            log_error("Couldn't create vertex buffer: %s", SDL_GetError());
             return false;
         }
 
@@ -2528,8 +2534,8 @@ namespace bolt
         SDL_GPUBufferBinding vertex_bindings[2] = {};
         SDL_GPUBufferBinding index_binding = {};
 
-        ASSERT_DEBUG(!group.mesh.is_frame);
-        MeshReference reference = render.mesh_ref[group.mesh.index];
+        // ASSERT_DEBUG(group.mesh.is_frame);
+        MeshReference reference = render.get_mesh(group.mesh);
 
         vertex_bindings[0].buffer = render.buffers.get_ref(vertex_buffer).buffer;
         vertex_bindings[0].offset = reference.vertex_offset;
@@ -2563,17 +2569,20 @@ namespace bolt
         SDL_GPUBufferBinding vertex_bindings[2] = {};
         SDL_GPUBufferBinding index_binding = {};
 
-        vertex_bindings[0].buffer = render.buffers[render.vertex_instance_buffer].buffer;
+        BufferHandle vb = group.mesh.is_frame ? render.vertex_instance_frame : render.vertex_instance_buffer;
+        BufferHandle ib = group.mesh.is_frame ? render.index_instance_frame : render.index_instance_buffer;
+
+        vertex_bindings[0].buffer = render.buffers[vb].buffer;
         vertex_bindings[0].offset = 0;
 
         vertex_bindings[1].buffer = render.buffers[render.instance_buffer].buffer;
         vertex_bindings[1].offset = group.offset * sizeof(InstanceData);
 
-        index_binding.buffer = render.buffers[render.index_instance_buffer].buffer;
+        index_binding.buffer = render.buffers[ib].buffer;
         index_binding.offset = 0;
 
-        ASSERT_DEBUG(!group.mesh.is_frame);
-        MeshReference reference = render.mesh_ref[group.mesh.index];
+        // ASSERT_DEBUG(!group.mesh.is_frame);
+        MeshReference reference = group.mesh.is_frame ? render.mesh_ref_frame[group.mesh.index] : render.mesh_ref[group.mesh.index];
 
         SDL_BindGPUVertexBuffers(pass, 0, vertex_bindings, 2);
         SDL_BindGPUIndexBuffer(pass, &index_binding, SDL_GPU_INDEXELEMENTSIZE_16BIT);
