@@ -173,6 +173,7 @@ bool initialize(void *userdata, Application *app)
 		mesh_data.indices.add_array(indices, 3);
 
 		mesh = app->render.make_mesh(mesh_data);
+		mesh_data.reset();
 	}
 
 	GPUTexture& gpu_tex = app->render.get_texture(texture);

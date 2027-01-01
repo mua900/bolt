@@ -159,22 +159,32 @@ namespace bolt
 			FlagType occupied_flags = 0;  // at least as many bits as bucket size
 		};
 
+	private:
 		// due to the fact that the dynamic array can relocate, the pointers are not stable but slot ids are
 		DArray<Bucket> buckets;
+		int _count = 0;
 
-		int count() const
-		{
+	public:
+		int recount() {
 			int total = 0;
 			for (const auto& bucket : buckets)
 			{
 				total += pop_count(bucket.occupied_flags);
 			}
 
+			_count = total;
 			return total;
+		}
+
+		int count() const
+		{
+			return _count;
 		}
 
 		int add(const T& elem)
 		{
+			_count += 1;
+
 			int bucket_index = 0;
 			for (auto& bucket : buckets)
 			{
@@ -201,6 +211,8 @@ namespace bolt
 
 		int add(T&& elem)
 		{
+			_count += 1;
+
 			int bucket_index = 0;
 			for (auto& bucket : buckets)
 			{
@@ -239,6 +251,7 @@ namespace bolt
 			int index = elem_index % BUCKET_SIZE;
 
 			if (!in_bounds(elem_index)) panic("Out of bounds bucket list replace");
+			if (!buckets[bucket_index].occupied_flags & BIT(index)) _count += 1;
 			buckets[bucket_index].elements[index] = elem;
 			buckets[bucket_index].occupied_flags |= BIT(index);
 			return elem_index;
@@ -246,6 +259,8 @@ namespace bolt
 
 		void remove(int elem_index)
 		{
+			_count -= 1;
+
 			int bucket_index = elem_index / BUCKET_SIZE;
 			int index = elem_index % BUCKET_SIZE;
 
@@ -362,8 +377,12 @@ namespace bolt
 				return *this;
 			}
 
+			T *operator->() {
+				return &list->buckets[bucket_index].elements[slot_index];
+			}
+
 			T& operator*() {
-				return list->buckets.get_ref(bucket_index).elements[slot_index];
+				return list->buckets[bucket_index].elements[slot_index];
 			}
 
 			bool operator!=(const Iterator& other) const {

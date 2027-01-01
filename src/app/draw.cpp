@@ -72,9 +72,16 @@ namespace bolt
 
         for (GraphicsPipeline& pipeline : render.graphics)
         {
-            for (DrawGroup& group : pipeline.groups)
+            for (auto iter = pipeline.groups.begin(); iter != pipeline.groups.end(); ++iter)
             {
-                group.used = 0;
+                if (iter->mesh.is_frame)
+                {
+                    pipeline.groups.remove(iter.index());
+                }
+                else
+                {
+                    iter->used = 0;
+                }
             }
         }
     }
@@ -145,7 +152,7 @@ namespace bolt
         }
 
         GraphicsPipeline& pipelineInstance = context.graphics.get(context.graphics_instance);
-        if (pipelineInstance.groups.size() > 0)
+        if (pipelineInstance.groups.count() > 0)
         {
             SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipelineInstance.pipeline);
             for (DrawGroup& group : pipelineInstance.groups)
@@ -158,7 +165,7 @@ namespace bolt
         }
 
         GraphicsPipeline& pipelineInstanceTexture = context.graphics.get(context.graphics_instance_texture);
-        if (pipelineInstanceTexture.groups.size() > 0)
+        if (pipelineInstanceTexture.groups.count() > 0)
         {
             SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipelineInstanceTexture.pipeline);
             for (DrawGroup& group : pipelineInstanceTexture.groups)
@@ -318,7 +325,7 @@ namespace bolt
         for (int i = 0; i < context.num_draw_layers; i++)
         {
             GraphicsPipeline& pipelineInstanceSwapchain = context.graphics.get(context.draw_layers[i].graphics_instance_swapchain);
-            if (pipelineInstanceSwapchain.groups.size() > 0)
+            if (pipelineInstanceSwapchain.groups.count() > 0)
             {
                 SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceSwapchain.pipeline);
                 for (DrawGroup& group : pipelineInstanceSwapchain.groups)
@@ -331,7 +338,7 @@ namespace bolt
             }
 
             GraphicsPipeline& pipelineInstanceTextureSwapchain = context.graphics.get(context.draw_layers[i].graphics_instance_texture_swapchain);
-            if (pipelineInstanceTextureSwapchain.groups.size() > 0)
+            if (pipelineInstanceTextureSwapchain.groups.count() > 0)
             {
                 SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceTextureSwapchain.pipeline);
                 for (DrawGroup& group : pipelineInstanceTextureSwapchain.groups)
@@ -400,7 +407,7 @@ namespace bolt
 
     DrawGroup& RenderContext::get_draw_group(DrawId id) const
     {
-        return graphics.get(id.graphics).groups.get_ref(id.draw);
+        return graphics.get(id.graphics).groups.get(id.draw);
     }
 
     bool RenderContext::start_render_pass() {
@@ -691,31 +698,31 @@ namespace bolt
             vertex_attributes[3].location = 3;
             vertex_attributes[3].buffer_slot = 1;
             vertex_attributes[3].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT;
-            vertex_attributes[3].offset = OFFSETOF(InstanceData, rotation);
+            vertex_attributes[3].offset = offsetof(InstanceData, rotation);
 
             // scale
             vertex_attributes[4].location = 4;
             vertex_attributes[4].buffer_slot = 1;
             vertex_attributes[4].format = SDL_GPU_VERTEXELEMENTFORMAT_USHORT2_NORM;
-            vertex_attributes[4].offset = OFFSETOF(InstanceData, scale);
+            vertex_attributes[4].offset = offsetof(InstanceData, scale);
 
             // color
             vertex_attributes[5].location = 5;
             vertex_attributes[5].buffer_slot = 1;
             vertex_attributes[5].format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM;
-            vertex_attributes[5].offset = OFFSETOF(InstanceData, color);
+            vertex_attributes[5].offset = offsetof(InstanceData, color);
 
             // source offset
             vertex_attributes[6].location = 6;
             vertex_attributes[6].buffer_slot = 1;
             vertex_attributes[6].format = SDL_GPU_VERTEXELEMENTFORMAT_USHORT2_NORM;
-            vertex_attributes[6].offset = OFFSETOF(InstanceData, sourceOffset);
+            vertex_attributes[6].offset = offsetof(InstanceData, sourceOffset);
 
             // source scale
             vertex_attributes[7].location = 7;
             vertex_attributes[7].buffer_slot = 1;
             vertex_attributes[7].format = SDL_GPU_VERTEXELEMENTFORMAT_USHORT2_NORM;
-            vertex_attributes[7].offset = OFFSETOF(InstanceData, sourceScale);
+            vertex_attributes[7].offset = offsetof(InstanceData, sourceScale);
 
             vertex_input = {
                 vertex_buffer_description,  /**< A pointer to an array of vertex buffer descriptions. */
@@ -757,19 +764,19 @@ namespace bolt
             vertex_attributes[3].location = 3;
             vertex_attributes[3].buffer_slot = 1;
             vertex_attributes[3].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT;
-            vertex_attributes[3].offset = OFFSETOF(PointLight, radius);
+            vertex_attributes[3].offset = offsetof(PointLight, radius);
 
             // brightness
             vertex_attributes[4].location = 4;
             vertex_attributes[4].buffer_slot = 1;
             vertex_attributes[4].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT;
-            vertex_attributes[4].offset = OFFSETOF(PointLight, brightness);
+            vertex_attributes[4].offset = offsetof(PointLight, brightness);
 
             // color
             vertex_attributes[5].location = 5;
             vertex_attributes[5].buffer_slot = 1;
             vertex_attributes[5].format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM;
-            vertex_attributes[5].offset = OFFSETOF(PointLight, color);
+            vertex_attributes[5].offset = offsetof(PointLight, color);
 
             vertex_input = {
                 vertex_buffer_description,  /**< A pointer to an array of vertex buffer descriptions. */
@@ -1130,6 +1137,12 @@ namespace bolt
 
             SDL_DestroyProperties(lightTargetProperties);
         }
+
+        // configure correctly
+        render->mesh_upload.info.predefined_buffers = true;
+        render->mesh_instance_upload.info.predefined_buffers = true;
+        render->mesh_instance_frame.info.predefined_buffers = true;
+        render->mesh_instance_frame.info.to_per_frame = true;
 
         render->clear_color = ClearColorDefault;
         render->light_clear_color = LightClearColorDefault;
@@ -2283,7 +2296,7 @@ namespace bolt
         }
     }
 
-    MeshId RenderContext::make_mesh_upload(MeshInstanceUpload& upload, MeshInstanceData& data)
+    MeshId RenderContext::make_mesh_upload(MeshInstanceUpload& upload, MeshInstanceData& data, bool per_frame)
     {
         // this data will be uploaded and this reference set in the copy pass this frame
         MeshReference reference = MeshReference::get_invalid();
@@ -2312,9 +2325,13 @@ namespace bolt
             return MeshInvalid;
         }
 
-        MeshId mesh = MeshId(mesh_ref.add(reference), 0);
+        MeshId mesh = per_frame ? MeshId(mesh_ref_frame.add(reference), per_frame) : MeshId(mesh_ref.add(reference), per_frame);
 
         data.mesh = mesh;
+        DArray<VertexInstance> verts (data.vertices.size());
+        DArray<u16> indices (data.indices.size());
+        for (VertexInstance v : data.vertices) verts.add(v);
+        for (u16 i : data.indices) indices.add(i);
         upload.payload.add(data);
         data.vertices.reset_fields();
         data.indices.reset_fields();
@@ -2327,12 +2344,12 @@ namespace bolt
 
     MeshId RenderContext::make_mesh(MeshInstanceData& mesh)
     {
-        return make_mesh_upload(mesh_instance_upload, mesh);
+        return make_mesh_upload(mesh_instance_upload, mesh, false);
     }
 
     MeshId RenderContext::make_mesh_frame(MeshInstanceData& mesh)
     {
-        return make_mesh_upload(mesh_instance_frame, mesh);
+        return make_mesh_upload(mesh_instance_frame, mesh, true);
     }
 
     bool add_point_light(RenderContext& render, PointLight& light)

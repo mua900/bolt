@@ -34,9 +34,9 @@ constexpr s16 MAX_SIGNED_16_BIT = s16(0x7FFF);
 constexpr s32 MAX_SIGNED_32_BIT = s32(0x7FFFFFFF);
 constexpr s64 MAX_SIGNED_64_BIT = s64(0x7FFFFFFFFFFFFFFF);
 
-constexpr u16 MAX_UNSIGNED_16_BIT = s16(0xFFFF);
-constexpr u32 MAX_UNSIGNED_32_BIT = s32(0xFFFFFFFF);
-constexpr u64 MAX_UNSIGNED_64_BIT = s64(0xFFFFFFFFFFFFFFFF);
+constexpr u16 MAX_UNSIGNED_16_BIT = u16(0xFFFF);
+constexpr u32 MAX_UNSIGNED_32_BIT = u32(0xFFFFFFFF);
+constexpr u64 MAX_UNSIGNED_64_BIT = u64(0xFFFFFFFFFFFFFFFF);
 
 constexpr int MAX_INTEGER = int(-1) ^ (1 << (sizeof(int) * 8 - 1));
 
@@ -119,7 +119,6 @@ namespace bolt
                 free(data);
 
                 data = nullptr;
-                size = 0;
             }
         }
 
@@ -127,6 +126,7 @@ namespace bolt
     		if (data) {
     			free(data);
     			data = nullptr;
+    			size = 0;
     		}
     	}
     };
@@ -141,15 +141,12 @@ namespace bolt
 
     #define ARRAY_SIZE(x) (sizeof(x)/sizeof(x[0]))
 
-    #define MIN(x,y) (((x) > (y)) ? (y) : (x))
-    #define MAX(x,y) (((x) > (y)) ? (x) : (y))
-
     #ifdef _WIN32
-        static const char* PathSeparator = "\\";
-        static const char* NewLine = "\r\n";
+        static inline const char* PathSeparator = "\\";
+        static inline const char* NewLine = "\r\n";
     #else
-        static const char* PathSeparator = "/";
-        static const char* NewLine = "\n";
+        static inline const char* PathSeparator = "/";
+        static inline const char* NewLine = "\n";
     #endif
 
 } // namespace

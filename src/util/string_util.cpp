@@ -192,7 +192,7 @@ namespace bolt
 
     void String_Builder::remove(int amount)
     {
-        cursor = MAX(0, cursor - amount);
+        cursor = std::max(0, cursor - amount);
     }
 
     void String_Builder::remove_slice(int start, int end)

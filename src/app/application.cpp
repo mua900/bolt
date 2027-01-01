@@ -133,7 +133,7 @@ namespace bolt
             const SDL_DisplayMode *display = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
             if (display)
             {
-                log_info("width: %d height: %d, pixel_density: %.2f, refresh_rate: %.2f refresh_rate_numerator: %.2f refresh_rate_denominator: %.2f",
+                log_info("width: %d height: %d, pixel_density: %.2f, refresh_rate: %.2f refresh_rate_numerator: %d refresh_rate_denominator: %d",
                 	display->w, display->h, display->pixel_density, display->refresh_rate, display->refresh_rate_numerator, display->refresh_rate_denominator
                 );
             }
@@ -729,7 +729,7 @@ namespace bolt
                         int step = utf8_previous(s, field->m_cursor);
 
                         int selectionPos = field->m_selection_point;
-                        field->m_cursor = MAX(0, field->m_cursor - step);
+                        field->m_cursor = std::max(0, field->m_cursor - step);
 
                         Font f = catalog.get_font(field->fontId);
                         field->update_text(render, f, true);
@@ -756,7 +756,7 @@ namespace bolt
                         int step = utf8_next(s, field->m_cursor);
 
                         int selectionPos = field->m_selection_point;
-                        field->m_cursor = MIN(field->m_cursor + step, field->m_buffer.length);
+                        field->m_cursor = std::min(field->m_cursor + step, field->m_buffer.length);
 
                         Font f = catalog.get_font(field->fontId);
                         field->update_text(render, f, true);

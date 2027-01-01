@@ -122,6 +122,8 @@ if (BOLT_SHARED)
 	target_compile_definitions(bolt INTERFACE BOLT_SHARED_BUILD)
 endif()
 
+target_compile_definitions(bolt PRIVATE $<$<CONFIG:Debug>:DEBUG>)
+
 target_compile_definitions(bolt PRIVATE BOLT_LIBRARY_BUILD)
 
 option(BUILD_EXAMPLE_PROGRAMS "Build the example programs" OFF)
@@ -159,6 +161,11 @@ if (BUILD_EXAMPLE_PROGRAMS)
 		)
 
 		add_executable(
+			example_minimal
+			example/src/example_minimal.cpp
+		)
+
+		add_executable(
 			example_editor
 			example/src/example_editor.cpp
 		)
@@ -181,6 +188,7 @@ if (BUILD_EXAMPLE_PROGRAMS)
 		target_include_directories(example PRIVATE src)
 		target_include_directories(example_new PRIVATE src)
 		target_include_directories(example_mesh PRIVATE src)
+		target_include_directories(example_minimal PRIVATE src)
 		target_include_directories(example_editor PRIVATE src)
 		target_include_directories(example_util PRIVATE src)
 		target_include_directories(example_ui PRIVATE src)
@@ -189,6 +197,7 @@ if (BUILD_EXAMPLE_PROGRAMS)
 		target_link_libraries(example PUBLIC bolt)
 		target_link_libraries(example_new PUBLIC bolt)
 		target_link_libraries(example_mesh PUBLIC bolt)
+		target_link_libraries(example_minimal PUBLIC bolt)
 		target_link_libraries(example_editor PUBLIC bolt)
 		target_link_libraries(example_util PUBLIC bolt)
 		target_link_libraries(example_ui PUBLIC bolt)

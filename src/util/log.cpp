@@ -64,6 +64,7 @@ namespace bolt
 
     void log_debug(const char* format, ...)
     {
+    #ifdef DEBUG
         va_list args;
         va_start(args, format);
 
@@ -78,5 +79,6 @@ namespace bolt
         fprintf(stderr, "%s\n", buffer);
 
         va_end(args);
+    #endif // DEBUG
     }
 } // namespace

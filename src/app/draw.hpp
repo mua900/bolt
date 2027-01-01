@@ -181,11 +181,11 @@ namespace bolt
         {}
     };
 
+    // you are a bad citizen if you store a per frame mesh id across frames
     struct MeshId
     {
         u16 index = 0;
         u16 is_frame = 0;
-        // u16 generation = 0;
 
         MeshId() {}
         explicit MeshId(u16 idx) : index(idx) {}
@@ -203,6 +203,13 @@ namespace bolt
         MeshId mesh = MeshInvalid;
         DArray<Vertex> vertices;
         DArray<u16> indices;
+
+        void reset()
+        {
+            mesh = MeshInvalid;
+            vertices.reset();
+            indices.reset();
+        }
     };
 
     struct MeshInstanceData
@@ -210,6 +217,13 @@ namespace bolt
         MeshId mesh = MeshInvalid;
         DArray<VertexInstance> vertices = {};
         DArray<u16> indices = {};
+
+        void reset()
+        {
+            mesh = MeshInvalid;
+            vertices.reset();
+            indices.reset();
+        }
     };
 
     enum BuiltinMesh
@@ -340,7 +354,7 @@ namespace bolt
         u32 index_buffer = 0;
 
         // @todo cleanup this isn't used for lights
-        DArray<DrawGroup> groups = {};
+        BucketList<DrawGroup> groups = {};
 
         bool use_predefined_buffers = false; // use the ones in the RenderContext and ignore the fields on this one
         bool frame_data = false;  // do we need to upload the instance data for this every frame?
@@ -652,7 +666,7 @@ namespace bolt
         MeshId make_mesh(MeshInstanceData& mesh);
         void remove_mesh(MeshId id);
         MeshId make_mesh_frame(MeshInstanceData& mesh);
-        MeshId make_mesh_upload(MeshInstanceUpload& upload, MeshInstanceData& mesh);
+        MeshId make_mesh_upload(MeshInstanceUpload& upload, MeshInstanceData& mesh, bool per_frame);
 
         bool defragment_mesh_data();
 

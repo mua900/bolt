@@ -204,7 +204,7 @@ namespace bolt
                 TTF_MeasureString(font.font, string.data + cursor_byte, cursor - cursor_byte, area.w, &cursor_pixel_x, &cursor_character_this_line);
 
                 // take the minimum
-                cursor_character_this_line = MIN(cursor_character_this_line, to_next_newline);
+                cursor_character_this_line = std::min(cursor_character_this_line, to_next_newline);
 
                 if (cursor_character_this_line == 0)
                 {
@@ -328,7 +328,7 @@ namespace bolt
 
         GPUTexture &texture = render.get_texture(handle);
         int line_skip = TTF_GetFontLineSkip(font.font);
-        int line_count = (wrapped) ? MAX(1, (int)(texture.height / line_skip)) : (1);
+        int line_count = (wrapped) ? std::max(1, (int)(texture.height / line_skip)) : (1);
 
         calculate_cursor_from_selection(str, font, wrapped);
 
