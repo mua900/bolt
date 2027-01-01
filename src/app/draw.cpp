@@ -14,6 +14,8 @@ namespace bolt
     static_assert(sizeof(InstanceData) == 32);
     static_assert(sizeof(PointLight) == 24);
 
+    static const auto DEBUG_COLOR = Colorf(0.6, 0.5, 0.4, 1.0);
+
     const SDL_GPUCullMode CullMode = SDL_GPU_CULLMODE_BACK;
     const SDL_GPUFillMode FillMode = SDL_GPU_FILLMODE_FILL;
 
@@ -46,9 +48,9 @@ namespace bolt
 
     void draw_user_pipelines(RenderContext& render, const DArray<GraphicsPipelineId>& pipelines);
 
-    void reset_frame_data(RenderContext& render)
+    void reset_frame_data(RenderContext* render)
     {
-        for (GPUBuffer& buffer : render.buffers)
+        for (GPUBuffer& buffer : render->buffers)
         {
             if (buffer.per_frame)
             {
@@ -56,23 +58,23 @@ namespace bolt
             }
         }
 
-        render.frameMeshDraw.discard_data();
-        render.frameMeshDrawTex.discard_data();
+        render->frameMeshDraw.discard_data();
+        render->frameMeshDrawTex.discard_data();
 
-        render.mesh_ref_frame.discard_data();
+        render->mesh_ref_frame.discard_data();
 
-        for (auto& upload : render.frameTexture)
+        for (auto& upload : render->frameTexture)
         {
             if (upload.src)
             {
                 SDL_DestroySurface(upload.src);
             }
         }
-        render.frameTexture.discard_data();
+        render->frameTexture.discard_data();
 
-        render.instanceData.mark_empty();
+        render->instanceData.mark_empty();
 
-        for (GraphicsPipeline& pipeline : render.graphics)
+        for (GraphicsPipeline& pipeline : render->graphics)
         {
             for (auto iter = pipeline.groups.begin(); iter != pipeline.groups.end(); ++iter)
             {
@@ -88,108 +90,108 @@ namespace bolt
         }
     }
 
-    bool copy_frame_data(RenderContext& render) {
-        if (!copy_frame_instance_data(render)) return false;
-        if (render.doLighting) if (!copy_frame_light_data(render)) return false;
-        if (!copy_frame_mesh_data(render, render.mesh_upload)) return false;
-        if (!copy_frame_mesh_instance_data(render, render.mesh_instance_upload)) return false;
-        if (!copy_frame_mesh_instance_data(render, render.mesh_instance_frame)) return false;
+    bool copy_frame_data(RenderContext* render) {
+        if (!copy_frame_instance_data(*render)) return false;
+        if (render->doLighting) if (!copy_frame_light_data(*render)) return false;
+        if (!copy_frame_mesh_data(*render, render->mesh_upload)) return false;
+        if (!copy_frame_mesh_instance_data(*render, render->mesh_instance_upload)) return false;
+        if (!copy_frame_mesh_instance_data(*render, render->mesh_instance_frame)) return false;
         return true;
     }
 
-    void upload_frame_data(RenderContext& render) {
-        upload_frame_instance_data(render);
-        if (render.doLighting) upload_frame_light_data(render);
-        upload_frame_mesh_data(render, render.mesh_upload);
-        upload_frame_mesh_instance_data(render, render.mesh_instance_upload);
-        upload_frame_mesh_instance_data(render, render.mesh_instance_frame);
-        upload_frame_texture_data(render);
+    void upload_frame_data(RenderContext* render) {
+        upload_frame_instance_data(*render);
+        if (render->doLighting) upload_frame_light_data(*render);
+        upload_frame_mesh_data(*render, render->mesh_upload);
+        upload_frame_mesh_instance_data(*render, render->mesh_instance_upload);
+        upload_frame_mesh_instance_data(*render, render->mesh_instance_frame);
+        upload_frame_texture_data(*render);
     }
 
-    void render_present(RenderContext& context, SDL_Window* window) {
-        if (!copy_frame_data(context))
+    void render_present(RenderContext* render, SDL_Window* window) {
+        if (!copy_frame_data(render))
         {
-            reset_frame_data(context);
+            reset_frame_data(render);
             return;
         }
 
-        if (!context.get_command_buffer())
+        if (!render->get_command_buffer())
         {
-            reset_frame_data(context);
+            reset_frame_data(render);
             return;
         }
 
-        if (!context.start_copy_pass())
+        if (!render->start_copy_pass())
         {
-            reset_frame_data(context);
-            context.cancel_command_buffer();
+            reset_frame_data(render);
+            render->cancel_command_buffer();
             return;
         }
 
-        upload_frame_data(context);
+        upload_frame_data(render);
 
-        context.end_copy_pass();
+        render->end_copy_pass();
 
-        if (!context.start_render_pass())
+        if (!render->start_render_pass())
         {
-            reset_frame_data(context);
-            context.cancel_command_buffer();
+            reset_frame_data(render);
+            render->cancel_command_buffer();
             return;
         }
 
-        if (context.frameMeshDraw.size() > 0)
+        if (render->frameMeshDraw.size() > 0)
         {
-            GraphicsPipeline& pipelineDefault = context.graphics.get(context.graphics_default);
-            SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipelineDefault.pipeline);
-            for (MeshDraw& draw : context.frameMeshDraw)
+            GraphicsPipeline& pipelineDefault = render->graphics.get(render->graphics_default);
+            SDL_BindGPUGraphicsPipeline(render->frame.render_pass, pipelineDefault.pipeline);
+            for (MeshDraw& draw : render->frameMeshDraw)
             {
-                draw_mesh(context, draw);
+                draw_mesh(*render, draw);
             }
         }
 
-        if (context.frameMeshDrawTex.size() > 0)
+        if (render->frameMeshDrawTex.size() > 0)
         {
-            GraphicsPipeline& pipelineTexture = context.graphics.get(context.graphics_texture);
-            SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipelineTexture.pipeline);
-            for (MeshDraw& draw : context.frameMeshDrawTex)
+            GraphicsPipeline& pipelineTexture = render->graphics.get(render->graphics_texture);
+            SDL_BindGPUGraphicsPipeline(render->frame.render_pass, pipelineTexture.pipeline);
+            for (MeshDraw& draw : render->frameMeshDrawTex)
             {
-                draw_mesh_texture(context, draw);
+                draw_mesh_texture(*render, draw);
             }
         }
 
-        GraphicsPipeline& pipelineInstance = context.graphics.get(context.graphics_instance);
+        GraphicsPipeline& pipelineInstance = render->graphics.get(render->graphics_instance);
         if (pipelineInstance.groups.count() > 0)
         {
-            SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipelineInstance.pipeline);
+            SDL_BindGPUGraphicsPipeline(render->frame.render_pass, pipelineInstance.pipeline);
             for (DrawGroup& group : pipelineInstance.groups)
             {
                 if (group.used > 0)
                 {
-                    BufferHandle vb = group.mesh.is_frame ? context.vertex_instance_frame : context.vertex_instance_buffer;
-                    BufferHandle ib = group.mesh.is_frame ? context.index_instance_frame : context.index_instance_buffer;
-                    draw_mesh_group(context, group, context.frame.render_pass, vb, ib, context.instance_buffer, sizeof(InstanceData));
+                    BufferHandle vb = group.mesh.is_frame ? render->vertex_instance_frame : render->vertex_instance_buffer;
+                    BufferHandle ib = group.mesh.is_frame ? render->index_instance_frame : render->index_instance_buffer;
+                    draw_mesh_group(*render, group, render->frame.render_pass, vb, ib, render->instance_buffer, sizeof(InstanceData));
                 }
             }
         }
 
-        GraphicsPipeline& pipelineInstanceTexture = context.graphics.get(context.graphics_instance_texture);
+        GraphicsPipeline& pipelineInstanceTexture = render->graphics.get(render->graphics_instance_texture);
         if (pipelineInstanceTexture.groups.count() > 0)
         {
-            SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipelineInstanceTexture.pipeline);
+            SDL_BindGPUGraphicsPipeline(render->frame.render_pass, pipelineInstanceTexture.pipeline);
             for (DrawGroup& group : pipelineInstanceTexture.groups)
             {
                 if (group.used > 0)
                 {
-                    draw_quads_texture(context, group, context.frame.render_pass);
+                    draw_quads_texture(*render, group, render->frame.render_pass);
                 }
             }
         }
 
         // user pipelines
-        draw_user_pipelines(context, context.graphics_render);
-        draw_user_pipelines(context, context.graphics_unlit);
+        draw_user_pipelines(*render, render->graphics_render);
+        draw_user_pipelines(*render, render->graphics_unlit);
 
-        context.end_render_pass();
+        render->end_render_pass();
 
         // it is an error to cancel the command buffer after acquiring it. see: SDL_CancelGPUCommandBuffer
         // defer acquiring it so that we can cancel if something fails earlier
@@ -197,12 +199,12 @@ namespace bolt
         u32 swapchain_width = 0;
         u32 swapchain_height = 0;
 
-        if (context.doLighting)
+        if (render->doLighting)
         {
-            if (!context.start_light_pass())
+            if (!render->start_light_pass())
             {
-                reset_frame_data(context);
-                context.cancel_command_buffer();
+                reset_frame_data(render);
+                render->cancel_command_buffer();
                 return;
             }
 
@@ -210,140 +212,140 @@ namespace bolt
                 TEXTURE_INVALID,
                 MeshId(MeshQuad),
                 0,
-                context.lights.size(),
-                context.lights.size(),
+                render->lights.size(),
+                render->lights.size(),
                 0,
                 0,
                 nullptr,
                 MatrixDontUse
             };
-            GraphicsPipeline& pipelineLight = context.graphics.get(context.graphics_light);
-            SDL_BindGPUGraphicsPipeline(context.frame.light_pass, pipelineLight.pipeline);
-            draw_mesh_group(context, lightGroup, context.frame.light_pass, context.vertex_instance_buffer, context.index_instance_buffer, context.light_buffer, sizeof(PointLight));
+            GraphicsPipeline& pipelineLight = render->graphics.get(render->graphics_light);
+            SDL_BindGPUGraphicsPipeline(render->frame.light_pass, pipelineLight.pipeline);
+            draw_mesh_group(*render, lightGroup, render->frame.light_pass, render->vertex_instance_buffer, render->index_instance_buffer, render->light_buffer, sizeof(PointLight));
 
-            context.end_light_pass();
+            render->end_light_pass();
 
-            if (!SDL_WaitAndAcquireGPUSwapchainTexture(context.frame.command_buffer, window, &swapchain, &swapchain_width, &swapchain_height))
+            if (!SDL_WaitAndAcquireGPUSwapchainTexture(render->frame.command_buffer, window, &swapchain, &swapchain_width, &swapchain_height))
             {
-                reset_frame_data(context);
-                context.cancel_command_buffer();
+                reset_frame_data(render);
+                render->cancel_command_buffer();
                 log_error("Couldn't acquire swapchain texture: %s", SDL_GetError());
                 return;
             }
 
             if (!swapchain)
             {
-                reset_frame_data(context);
-                context.submit_command_buffer();
+                reset_frame_data(render);
+                render->submit_command_buffer();
                 return;
             }
 
-            if (!context.start_composition_pass(swapchain))
+            if (!render->start_composition_pass(swapchain))
             {
-                reset_frame_data(context);
-                context.submit_command_buffer();
+                reset_frame_data(render);
+                render->submit_command_buffer();
                 return;
             }
 
-            GraphicsPipeline& pipelineComposition = context.graphics.get(context.graphics_composition);
-            SDL_BindGPUGraphicsPipeline(context.frame.composition_pass, pipelineComposition.pipeline);
+            GraphicsPipeline& pipelineComposition = render->graphics.get(render->graphics_composition);
+            SDL_BindGPUGraphicsPipeline(render->frame.composition_pass, pipelineComposition.pipeline);
 
             {
                 SDL_GPUBufferBinding composition_vertex_binding = {};
                 SDL_GPUBufferBinding composition_index_binding = {};
 
-                composition_vertex_binding.buffer = context.buffers[context.vertex_instance_buffer].buffer;
+                composition_vertex_binding.buffer = render->buffers[render->vertex_instance_buffer].buffer;
                 composition_vertex_binding.offset = 0;
 
-                composition_index_binding.buffer = context.buffers[context.index_instance_buffer].buffer;
+                composition_index_binding.buffer = render->buffers[render->index_instance_buffer].buffer;
                 composition_index_binding.offset = 0;
 
                 SDL_GPUTexture* textures [2] = {
-                    context.render_target,
-                    context.light_target
+                    render->render_target,
+                    render->light_target
                 };
                 SDL_GPUTextureSamplerBinding sampler_bindings [2] = {
-                    { context.render_target, context.sampler },
-                    { context.light_target, context.light_sampler }
+                    { render->render_target, render->sampler },
+                    { render->light_target, render->light_sampler }
                 };
 
-                SDL_BindGPUFragmentStorageTextures(context.frame.composition_pass, 0, textures, 2);
-                SDL_BindGPUFragmentSamplers(context.frame.composition_pass, 0, sampler_bindings, 2);
+                SDL_BindGPUFragmentStorageTextures(render->frame.composition_pass, 0, textures, 2);
+                SDL_BindGPUFragmentSamplers(render->frame.composition_pass, 0, sampler_bindings, 2);
 
-                SDL_PushGPUFragmentUniformData(context.frame.command_buffer, 0, &context.ambient_light, sizeof(vec4));
+                SDL_PushGPUFragmentUniformData(render->frame.command_buffer, 0, &render->ambient_light, sizeof(vec4));
 
-                SDL_BindGPUVertexBuffers(context.frame.composition_pass, 0, &composition_vertex_binding, 1);
-                SDL_BindGPUIndexBuffer(context.frame.composition_pass, &composition_index_binding, SDL_GPU_INDEXELEMENTSIZE_16BIT);
-                SDL_DrawGPUIndexedPrimitives(context.frame.composition_pass, 6, 1, 0, 0, 0);
+                SDL_BindGPUVertexBuffers(render->frame.composition_pass, 0, &composition_vertex_binding, 1);
+                SDL_BindGPUIndexBuffer(render->frame.composition_pass, &composition_index_binding, SDL_GPU_INDEXELEMENTSIZE_16BIT);
+                SDL_DrawGPUIndexedPrimitives(render->frame.composition_pass, 6, 1, 0, 0, 0);
             }
 
-            context.end_composition_pass();
+            render->end_composition_pass();
         }
         else
         {
-            if (!SDL_WaitAndAcquireGPUSwapchainTexture(context.frame.command_buffer, window, &swapchain, &swapchain_width, &swapchain_height))
+            if (!SDL_WaitAndAcquireGPUSwapchainTexture(render->frame.command_buffer, window, &swapchain, &swapchain_width, &swapchain_height))
             {
-                reset_frame_data(context);
-                context.cancel_command_buffer();
+                reset_frame_data(render);
+                render->cancel_command_buffer();
                 log_error("Couldn't acquire swapchain texture: %s", SDL_GetError());
                 return;
             }
 
             if (!swapchain)
             {
-                reset_frame_data(context);
-                context.submit_command_buffer();
+                reset_frame_data(render);
+                render->submit_command_buffer();
                 return;
             }
 
             // copy render target to swapchain
-            context.copy_to_swapchain(context.render_target, swapchain, swapchain_width, swapchain_height);
+            render->copy_to_swapchain(render->render_target, swapchain, swapchain_width, swapchain_height);
         }
 
-        if (!context.start_unlit_pass(swapchain))
+        if (!render->start_unlit_pass(swapchain))
         {
-            reset_frame_data(context);
-            context.submit_command_buffer();
+            reset_frame_data(render);
+            render->submit_command_buffer();
             log_error("Couldn't start unlit render pass: %s", SDL_GetError());
             return;
         }
 
-        for (int i = 0; i < context.num_draw_layers; i++)
+        for (int i = 0; i < render->num_draw_layers; i++)
         {
-            GraphicsPipeline& pipelineInstanceSwapchain = context.graphics.get(context.draw_layers[i].graphics_instance_swapchain);
+            GraphicsPipeline& pipelineInstanceSwapchain = render->graphics.get(render->draw_layers[i].graphics_instance_swapchain);
             if (pipelineInstanceSwapchain.groups.count() > 0)
             {
-                SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceSwapchain.pipeline);
+                SDL_BindGPUGraphicsPipeline(render->frame.unlit_pass, pipelineInstanceSwapchain.pipeline);
                 for (DrawGroup& group : pipelineInstanceSwapchain.groups)
                 {
                     if (group.used > 0)
                     {
-                        BufferHandle vb = group.mesh.is_frame ? context.vertex_instance_frame : context.vertex_instance_buffer;
-                        BufferHandle ib = group.mesh.is_frame ? context.index_instance_frame : context.index_instance_buffer;
-                        draw_mesh_group(context, group, context.frame.unlit_pass, vb, ib, context.instance_buffer, sizeof(InstanceData));
+                        BufferHandle vb = group.mesh.is_frame ? render->vertex_instance_frame : render->vertex_instance_buffer;
+                        BufferHandle ib = group.mesh.is_frame ? render->index_instance_frame : render->index_instance_buffer;
+                        draw_mesh_group(*render, group, render->frame.unlit_pass, vb, ib, render->instance_buffer, sizeof(InstanceData));
                     }
                 }
             }
 
-            GraphicsPipeline& pipelineInstanceTextureSwapchain = context.graphics.get(context.draw_layers[i].graphics_instance_texture_swapchain);
+            GraphicsPipeline& pipelineInstanceTextureSwapchain = render->graphics.get(render->draw_layers[i].graphics_instance_texture_swapchain);
             if (pipelineInstanceTextureSwapchain.groups.count() > 0)
             {
-                SDL_BindGPUGraphicsPipeline(context.frame.unlit_pass, pipelineInstanceTextureSwapchain.pipeline);
+                SDL_BindGPUGraphicsPipeline(render->frame.unlit_pass, pipelineInstanceTextureSwapchain.pipeline);
                 for (DrawGroup& group : pipelineInstanceTextureSwapchain.groups)
                 {
                     if (group.used > 0)
                     {
-                        draw_quads_texture(context, group, context.frame.unlit_pass);
+                        draw_quads_texture(*render, group, render->frame.unlit_pass);
                     }
                 }
             }
         }
 
-        context.end_unlit_pass();
+        render->end_unlit_pass();
 
-        context.submit_command_buffer();
+        render->submit_command_buffer();
 
-        reset_frame_data(context);
+        reset_frame_data(render);
     }
 
     bool RenderContext::get_command_buffer()
@@ -1574,12 +1576,12 @@ namespace bolt
         return true;
     }
 
-    TransferData add_to_transfer_buffer_array(RenderContext& context, TransferBuffer& transfer_buffer, DArray<MeshData>& data)
+    TransferData add_to_transfer_buffer_array(RenderContext* context, TransferBuffer& transfer_buffer, DArray<MeshData>& data)
     {
         return add_to_transfer_buffer(context, transfer_buffer, data.data(), data.size());
     }
 
-    TransferData add_to_transfer_buffer(RenderContext& context, TransferBuffer& transfer_buffer, const MeshData *mesh, int num_mesh)
+    TransferData add_to_transfer_buffer(RenderContext* context, TransferBuffer& transfer_buffer, const MeshData *mesh, int num_mesh)
     {
         if (num_mesh == 0)
         {
@@ -1600,7 +1602,7 @@ namespace bolt
             return TransferData();
         }
 
-        u8* memory = (u8*) SDL_MapGPUTransferBuffer(context.device, transfer_buffer.buffer, false);
+        u8* memory = (u8*) SDL_MapGPUTransferBuffer(context->device, transfer_buffer.buffer, false);
         if (!memory)
         {
             return TransferData();
@@ -1625,7 +1627,7 @@ namespace bolt
             meshes.add(MeshDataSize(vertex_count, index_count));
         }
 
-        SDL_UnmapGPUTransferBuffer(context.device, transfer_buffer.buffer);
+        SDL_UnmapGPUTransferBuffer(context->device, transfer_buffer.buffer);
 
         return TransferData(meshes);
     }
@@ -1920,17 +1922,17 @@ namespace bolt
         }
     }
 
-    DArray<MeshReference> upload_mesh_data(RenderContext& context, TransferData& data)
+    DArray<MeshReference> upload_mesh_data(RenderContext* context, TransferData& data)
     {
-        return upload_mesh_data_buffers(context, data, context.buffers.get_ref(context.active_vertex_buffer), context.buffers.get_ref(context.active_index_buffer));
+        return upload_mesh_data_buffers(context, data, context->buffers.get_ref(context->active_vertex_buffer), context->buffers.get_ref(context->active_index_buffer));
     }
 
-    DArray<MeshReference> upload_mesh_data_buffers(RenderContext& context, TransferData& data, GPUBuffer& vertex_buffer, GPUBuffer& index_buffer)
+    DArray<MeshReference> upload_mesh_data_buffers(RenderContext* context, TransferData& data, GPUBuffer& vertex_buffer, GPUBuffer& index_buffer)
     {
-        SDL_GPUCommandBuffer* command_buffer = context.frame.command_buffer;
+        SDL_GPUCommandBuffer* command_buffer = context->frame.command_buffer;
 
         ASSERT(command_buffer);
-        ASSERT(context.frame.copy_pass);
+        ASSERT(context->frame.copy_pass);
 
         DArray<MeshReference> refs = {};
 
@@ -1944,14 +1946,14 @@ namespace bolt
             size_t index_byte = mesh.index_count * sizeof(u16);
 
             SDL_GPUTransferBufferLocation source;
-            source.transfer_buffer = context.instance_transfer_buffer.buffer;
+            source.transfer_buffer = context->instance_transfer_buffer.buffer;
             source.offset = transfer_offset;
 
             SDL_GPUBufferRegion destination;
             destination.buffer = vertex_buffer.buffer;
             destination.offset = vertex_buffer.used;
             destination.size = vertex_byte;
-            SDL_UploadToGPUBuffer(context.frame.copy_pass, &source, &destination, false);
+            SDL_UploadToGPUBuffer(context->frame.copy_pass, &source, &destination, false);
 
             reference.vertex_offset = vertex_buffer.used;
             vertex_buffer.used += vertex_byte;
@@ -1962,7 +1964,7 @@ namespace bolt
             destination.buffer = index_buffer.buffer;
             destination.offset = index_buffer.used;
             destination.size = index_byte;
-            SDL_UploadToGPUBuffer(context.frame.copy_pass, &source, &destination, false);
+            SDL_UploadToGPUBuffer(context->frame.copy_pass, &source, &destination, false);
 
             reference.index_offset = index_buffer.used;
             index_buffer.used += index_byte;
@@ -1971,8 +1973,8 @@ namespace bolt
             reference.vertex_count = mesh.vertex_count;
             reference.index_count = mesh.index_count;
 
-            reference.vertex_buffer = context.active_vertex_buffer;
-            reference.index_buffer = context.active_index_buffer;
+            reference.vertex_buffer = context->active_vertex_buffer;
+            reference.index_buffer = context->active_index_buffer;
 
             refs.add(reference);
         }
@@ -2372,40 +2374,40 @@ namespace bolt
         return make_mesh_upload(mesh_instance_frame, mesh, true);
     }
 
-    bool add_point_light(RenderContext& render, PointLight& light)
+    bool add_point_light(RenderContext* render, const PointLight& light)
     {
-        size_t memory_req = (render.lights.size() + 1) * sizeof(PointLight);
-        if (!render.resize_transfer_buffer(render.light_transfer_buffer, memory_req))
+        size_t memory_req = (render->lights.size() + 1) * sizeof(PointLight);
+        if (!render->resize_transfer_buffer(render->light_transfer_buffer, memory_req))
         {
             return false;
         }
 
-        if (!render.resize_gpu_buffer(render.buffers[render.light_buffer], memory_req))
+        if (!render->resize_gpu_buffer(render->buffers[render->light_buffer], memory_req))
         {
             return false;
         }
 
-        render.lights.add(light);
+        render->lights.add(light);
         return true;
     }
 
-    bool add_point_lights(RenderContext& render, PointLight *lights, int num_lights)
+    bool add_point_lights(RenderContext* render, PointLight *lights, int num_lights)
     {
-        size_t memory_req = (render.lights.size() + num_lights) * sizeof(PointLight);
-        if (!render.resize_transfer_buffer(render.light_transfer_buffer, memory_req))
+        size_t memory_req = (render->lights.size() + num_lights) * sizeof(PointLight);
+        if (!render->resize_transfer_buffer(render->light_transfer_buffer, memory_req))
         {
             return false;
         }
 
-        if (!render.resize_gpu_buffer(render.buffers[render.light_buffer], memory_req))
+        if (!render->resize_gpu_buffer(render->buffers[render->light_buffer], memory_req))
         {
             return false;
         }
 
-        render.lights.ensure_size(render.lights.size() + num_lights);
+        render->lights.ensure_size(render->lights.size() + num_lights);
         for (int i = 0; i < num_lights; i++)
         {
-            render.lights.add(lights[i]);
+            render->lights.add(lights[i]);
         }
 
         return true;
@@ -2712,7 +2714,7 @@ namespace bolt
         return render_text_surface_solid(text, font, color);
     }
 
-    bool update_text_texture(RenderContext& render, Texture& texture, String text, Font font, Color color)
+    bool update_text_texture(RenderContext* render, Texture& texture, String text, Font font, Color color)
     {
         SDL_Surface *surface = render_text_surface(text, font, color);
         if (!surface)
@@ -2720,14 +2722,14 @@ namespace bolt
             return false;
         }
 
-        return render.upload_surface_to_texture(surface, texture);
+        return render->upload_surface_to_texture(surface, texture);
     }
 
-    Texture render_text(RenderContext& render, String text, Font font, Color color) {
+    Texture render_text(RenderContext* render, String text, Font font, Color color) {
         SDL_Surface *surface = render_text_surface(text, font, color);
         if (!surface) return TEXTURE_INVALID;
         Texture texture = {};
-        if (!render.create_texture_from_surface(surface, texture))
+        if (!render->create_texture_from_surface(surface, texture))
         {
             return TEXTURE_INVALID;
         }
@@ -2735,7 +2737,7 @@ namespace bolt
         return texture;
     }
 
-    Text create_text(RenderContext& render, String text, Font font, Color color)
+    Text create_text(RenderContext* render, String text, Font font, Color color)
     {
         Texture texture = render_text(render, text, font, color);
         if (!texture.is_valid()) return Text();

@@ -36,8 +36,8 @@ bool initialize(void *userdata, bolt::Application *app)
 		bolt::colorToHex(bolt::Colorf(1,1,0,1))
 	};
 
-	bolt::add_point_light(app->render, light);
-	bolt::add_point_light(app->render, light2);
+	bolt::add_point_light(&app->render, light);
+	bolt::add_point_light(&app->render, light2);
 
     return true;
 }

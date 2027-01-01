@@ -408,23 +408,23 @@ namespace bolt
     {
         for (auto& lbl : label) {
             render.destroy_texture(lbl.text.texture);
-            lbl.text = create_text(render, lbl.text.string, font, lbl.text.color);
+            lbl.text = create_text(&render, lbl.text.string, font, lbl.text.color);
         }
 
         for (auto& but : button) {
             render.destroy_texture(but.text.texture);
-            but.text = create_text(render, but.text.string, font, but.text.color);
+            but.text = create_text(&render, but.text.string, font, but.text.color);
         }
 
         for (auto& drop : drop_down) {
             for (auto& e : drop.options)
             {
                 render.destroy_texture(e.label.texture);
-                e.label = create_text(render, e.label.string, font, e.label.color);
+                e.label = create_text(&render, e.label.string, font, e.label.color);
             }
 
             render.destroy_texture(drop.title.texture);
-            drop.title = create_text(render, drop.title.string, font, drop.title.color);
+            drop.title = create_text(&render, drop.title.string, font, drop.title.color);
         }
 
         for (auto& vp : value_panel)
@@ -434,7 +434,7 @@ namespace bolt
                 for (auto& field : tab.fields)
                 {
                     render.destroy_texture(field.name.texture);
-                    field.name = create_text(render, field.name.string, font, field.name.color);
+                    field.name = create_text(&render, field.name.string, font, field.name.color);
                 }
             }
         }
@@ -597,7 +597,7 @@ namespace bolt
         title_height *= scale.y;
         if (title_texture.texture.is_valid()) {
             render.destroy_texture(title_texture.texture);
-            title_texture.texture = render_text(render, name.to_string(), font, title_color);
+            title_texture.texture = render_text(&render, name.to_string(), font, title_color);
         }
 
         field.m_area.x *= scale.x;

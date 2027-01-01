@@ -48,7 +48,6 @@ add_library(bolt ${LINK_TYPE}
 	src/app/draw_util.cpp
 	src/app/shader.hpp
 	src/app/shader.cpp
-	src/app/draw_types.hpp
 	src/app/shape.hpp
 	src/app/shape.cpp
 	src/app/camera.hpp
@@ -72,6 +71,13 @@ add_library(bolt ${LINK_TYPE}
 	src/app/command_line.cpp
 	src/app/console.hpp
 	src/app/console.cpp
+
+	src/app/draw/mesh.hpp
+	src/app/draw/group.hpp
+	src/app/draw/buffer.hpp
+	src/app/draw/texture.hpp
+	src/app/draw/texture.cpp
+	src/app/draw/light.hpp
 
 	src/bundle/bundle_shaders.h
 	src/bundle/vertex_spv.h

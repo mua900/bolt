@@ -996,7 +996,7 @@ namespace bolt
         // there is no depth buffer attached to swapchain draws so the order matters.
         draw_console(&render);
 
-    	render_present(render, window.window);
+    	render_present(&render, window.window);
     }
 
     bool Application::is_minimized() const

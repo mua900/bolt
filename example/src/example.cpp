@@ -67,8 +67,8 @@ bool initialize(void *userdata, Application *app)
 	}
 
 	app->font = fontId;
-	Text text = create_text(app->render, String(textTest), app->catalog.get_font(app->font), textColor);
-	Text text2 = create_text(app->render, String(textTest2), app->catalog.get_font(app->font), textColor);
+	Text text = create_text(&app->render, String(textTest), app->catalog.get_font(app->font), textColor);
+	Text text2 = create_text(&app->render, String(textTest2), app->catalog.get_font(app->font), textColor);
 
 	Texture texture = app->catalog.get_image(texId);
 
@@ -127,7 +127,7 @@ bool initialize(void *userdata, Application *app)
 	meshData[1].vertices.add_array(qv, 4);
 	meshData[1].indices.add_array(qi, 6);
 
-	TransferData memory = add_to_transfer_buffer(app->render, app->render.vertex_transfer_buffer, meshData, 2);
+	TransferData memory = add_to_transfer_buffer(&app->render, app->render.vertex_transfer_buffer, meshData, 2);
 
 	int vertex_buffer = app->render.allocate_gpu_buffer(GPUBufferVertex, 1024, false);
 	int index_buffer = app->render.allocate_gpu_buffer(GPUBufferIndex, 1024, false);
@@ -197,8 +197,8 @@ bool initialize(void *userdata, Application *app)
 		bolt::colorToHex(Colorf(1,1,0,1))
 	};
 
-	bolt::add_point_light(app->render, light);
-	bolt::add_point_light(app->render, light2);
+	bolt::add_point_light(&app->render, light);
+	bolt::add_point_light(&app->render, light2);
 
 	app->render.get_draw_group(id_solid).mesh = mesh;
 
@@ -206,7 +206,7 @@ bool initialize(void *userdata, Application *app)
 		0.8,0.8,0.8,1
 	};
 
-	state->references = upload_mesh_data(app->render, memory);
+	state->references = upload_mesh_data(&app->render, memory);
 	state->mesh = mesh;
 	state->texture = texture;
 	state->animation = anim;

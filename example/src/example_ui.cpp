@@ -24,7 +24,7 @@ bool init(void *user, bolt::Application *app)
 
     bolt::Font font = app->catalog.get_font(app->font);
     auto text_color = bolt::Color(0x55, 0x44, 0x55);
-    bolt::Text hello = bolt::create_text(app->render, bolt::String("Hello"), font, text_color);
+    bolt::Text hello = bolt::create_text(&app->render, bolt::String("Hello"), font, text_color);
     if (!hello.texture.is_valid())
     {
         return false;

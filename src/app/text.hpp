@@ -3,9 +3,9 @@
 
 #include "util/math_util.hpp"
 #include "util/string_util.hpp"
+#include "draw/texture.hpp"
+#include "draw/group.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
-
-#include "draw_types.hpp"
 
 namespace bolt
 {

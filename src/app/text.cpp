@@ -38,7 +38,7 @@ namespace bolt
 		}
 
 		text.string = new_string;
-		return update_text_texture(*render, text.texture, new_string, font, text.color);
+		return update_text_texture(render, text.texture, new_string, font, text.color);
 	}
 
 } // namespace
