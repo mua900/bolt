@@ -1,26 +1,22 @@
 #include "platform.hpp"
 
+// @todo separate these into separate source files when they actually accumulate some code
+
+#if SDL_PLATFORM_WINDOWS
+    #include <dxgi1_4.h>
+#elif SDL_PLATFORM_LINUX
+    // @todo
+#elif SDL_PLATFORM_MACOS
+    // @todo
+#elif SDL_PLATFORM_ANDROID
+	// @todo
+#elif SDL_PLATFORM_EMSCRIPTEN
+    // @todo
+#else
+    #error Platform not recognized
+#endif
+
 namespace bolt {
-
-    // @todo separate these into separate source files when they actually accumulate some code
-
-    #if SDL_PLATFORM_WINDOWS
-        #pragma comment(lib, "dxgi.lib")
-    #endif
-
-    #if SDL_PLATFORM_WINDOWS
-        #include <dxgi1_4.h>
-    #elif SDL_PLATFORM_LINUX
-        // @todo
-    #elif SDL_PLATFORM_MACOS
-        // @todo
-    #elif SDL_PLATFORM_ANDROID
-    	// @todo
-    #elif SDL_PLATFORM_EMSCRIPTEN
-        // @todo
-    #else
-        #error Platform not recognized
-    #endif
 
     bool init_platform_context(PlatformContext* platform)
     {

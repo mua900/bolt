@@ -126,6 +126,10 @@ target_compile_definitions(bolt PRIVATE $<$<CONFIG:Debug>:DEBUG>)
 
 target_compile_definitions(bolt PRIVATE BOLT_LIBRARY_BUILD)
 
+if (WIN32)
+	target_link_libraries(bolt PRIVATE dxgi)
+endif()
+
 option(BUILD_EXAMPLE_PROGRAMS "Build the example programs" OFF)
 
 if (BUILD_EXAMPLE_PROGRAMS)

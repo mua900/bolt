@@ -4,21 +4,22 @@
 #include "util/common.hpp"
 #include <SDL3/SDL_platform_defines.h>
 
+#if SDL_PLATFORM_WINDOWS
+    struct IDXGIAdapter3;
+#elif SDL_PLATFORM_LINUX
+    // @todo
+#elif SDL_PLATFORM_MACOS
+    // @todo
+#elif SDL_PLATFORM_ANDROID
+	// @todo
+#elif SDL_PLATFORM_EMSCRIPTEN
+    // @todo
+#else
+    #error Platform not recognized
+#endif
+
 namespace bolt
 {
-    #if SDL_PLATFORM_WINDOWS
-        struct IDXGIAdapter3;
-    #elif SDL_PLATFORM_LINUX
-        // @todo
-    #elif SDL_PLATFORM_MACOS
-        // @todo
-    #elif SDL_PLATFORM_ANDROID
-    	// @todo
-    #elif SDL_PLATFORM_EMSCRIPTEN
-        // @todo
-    #else
-        #error Platform not recognized
-    #endif
 
     struct PlatformContext
     {
