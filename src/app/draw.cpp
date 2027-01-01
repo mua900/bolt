@@ -44,6 +44,8 @@ namespace bolt
     void upload_frame_mesh_data(RenderContext& render, MeshUpload& upload);
     void upload_frame_texture_data(RenderContext& render);
 
+    void draw_user_pipelines(RenderContext& render, const DArray<GraphicsPipelineId>& pipelines);
+
     void reset_frame_data(RenderContext& render)
     {
         for (GPUBuffer& buffer : render.buffers)
@@ -88,7 +90,7 @@ namespace bolt
 
     bool copy_frame_data(RenderContext& render) {
         if (!copy_frame_instance_data(render)) return false;
-        if (render.doLighting && !copy_frame_light_data(render)) return false;
+        if (render.doLighting) if (!copy_frame_light_data(render)) return false;
         if (!copy_frame_mesh_data(render, render.mesh_upload)) return false;
         if (!copy_frame_mesh_instance_data(render, render.mesh_instance_upload)) return false;
         if (!copy_frame_mesh_instance_data(render, render.mesh_instance_frame)) return false;
@@ -105,7 +107,11 @@ namespace bolt
     }
 
     void render_present(RenderContext& context, SDL_Window* window) {
-        if (!copy_frame_data(context)) return;
+        if (!copy_frame_data(context))
+        {
+            reset_frame_data(context);
+            return;
+        }
 
         if (!context.get_command_buffer())
         {
@@ -180,32 +186,8 @@ namespace bolt
         }
 
         // user pipelines
-        for (auto graphics : context.graphics_render)
-        {
-            GraphicsPipeline& pipeline = context.graphics.get(graphics);
-            SDL_BindGPUGraphicsPipeline(context.frame.render_pass, pipeline.pipeline);
-            for (DrawGroup& group : pipeline.groups)
-            {
-                if (group.used > 0)
-                {
-                    if (pipeline.parameters.input != InputInstance)
-                    {
-                        panic("Invalid vertex input type on graphics pipeline");
-                    }
-
-                    if (group.texture.is_valid())
-                    {
-                        draw_quads_texture(context, group, context.frame.render_pass);
-                    }
-                    else
-                    {
-                        BufferHandle vb = group.mesh.is_frame ? context.vertex_instance_frame : context.vertex_instance_buffer;
-                        BufferHandle ib = group.mesh.is_frame ? context.index_instance_frame : context.index_instance_buffer;
-                        draw_mesh_group(context, group, context.frame.render_pass, vb, ib, context.instance_buffer, sizeof(InstanceData));
-                    }
-                }
-            }
-        }
+        draw_user_pipelines(context, context.graphics_render);
+        draw_user_pipelines(context, context.graphics_unlit);
 
         context.end_render_pass();
 
@@ -1202,6 +1184,38 @@ namespace bolt
         destroy_default_shaders(render->device, &shaders);
 
         return true;
+    }
+
+    void draw_user_pipelines(RenderContext& render, const DArray<GraphicsPipelineId>& graphics_pipelines)
+    {
+        ASSERT(render.frame.render_pass);
+
+        for (auto graphics : graphics_pipelines)
+        {
+            GraphicsPipeline& pipeline = render.graphics.get(graphics);
+            SDL_BindGPUGraphicsPipeline(render.frame.render_pass, pipeline.pipeline);
+            for (DrawGroup& group : pipeline.groups)
+            {
+                if (group.used > 0)
+                {
+                    if (pipeline.parameters.input != InputInstance)
+                    {
+                        panic("Invalid vertex input type on graphics pipeline");
+                    }
+
+                    if (group.texture.is_valid())
+                    {
+                        draw_quads_texture(render, group, render.frame.render_pass);
+                    }
+                    else
+                    {
+                        BufferHandle vb = group.mesh.is_frame ? render.vertex_instance_frame : render.vertex_instance_buffer;
+                        BufferHandle ib = group.mesh.is_frame ? render.index_instance_frame : render.index_instance_buffer;
+                        draw_mesh_group(render, group, render.frame.render_pass, vb, ib, render.instance_buffer, sizeof(InstanceData));
+                    }
+                }
+            }
+        }
     }
 
     bool RenderContext::set_vertex_buffer(u32 vb)

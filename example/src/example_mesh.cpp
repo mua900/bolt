@@ -72,15 +72,16 @@ void draw_callback(void *userdata, bolt::Application *app)
 {
     State *state = (State*) userdata;
 
-    bolt::Draw info = bolt::make_draw_info(bolt::vec2(10, 0), bolt::vec2(1, 1), bolt::Colorf(0.5, 0.3, 0.3));
-    draw(app->render, info, state->draw_id);
+    {
+        bolt::Draw info = bolt::make_draw_info(bolt::vec2(10, 0), bolt::vec2(1, 1), bolt::Colorf(0.5, 0.3, 0.3));
+        bolt::draw(app->render, info, state->draw_id);
+    }
 
-    if (true)
     {
         bolt::MeshInstanceData data = {};
 
         {
-            data.vertices.add(bolt::VertexInstance(0, 0.5, 0.5, 0));
+            data.vertices.add(bolt::VertexInstance(0, 1, 0.5, 0));
             data.vertices.add(bolt::VertexInstance(0, -0.5, 0.5, 1));
             data.vertices.add(bolt::VertexInstance(-1, 0, 0, 0.5));
             data.vertices.add(bolt::VertexInstance(1, 0, 0.5, 0.5));
@@ -95,7 +96,6 @@ void draw_callback(void *userdata, bolt::Application *app)
 
         bolt::MeshId mesh_id = app->render.make_mesh_frame(data);
         data.reset();
-        bolt::log_info("%d", mesh_id.index);
         if (!mesh_id.is_valid())
         {
             bolt::log_error("Couldn't make a mesh");
@@ -108,7 +108,8 @@ void draw_callback(void *userdata, bolt::Application *app)
             bolt::log_error("Couldn't make draw group");
             return;
         }
-        draw(app->render, info, draw_id);
+        bolt::Draw info = bolt::make_draw_info(bolt::vec2(-10, 0), bolt::vec2(1, 1), bolt::Colorf(0.5, 0.3, 0.3));
+        bolt::draw(app->render, info, draw_id);
     }
 }
 
@@ -124,6 +125,7 @@ int main(int argc, char **argv)
 
     bolt::InitConfiguration config = bolt::get_default_init_configuration();
     config.name = "Example Mesh";
+    config.render.gpuDebug = true;
     config.render.pixels_per_unit = 32;
 
     if (!app.initialize(config)) return 1;
