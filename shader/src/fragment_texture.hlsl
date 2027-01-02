@@ -7,7 +7,7 @@ struct PSInput {
     float4 color : TEXCOORD1;
 };
 
-void main(PSInput input, out float4 fragColor : SV_Target)
+void shader_main(PSInput input, out float4 fragColor : SV_Target)
 {
     float4 sampleColor = colorTexture.Sample(colorSampler, input.uv);
     if (sampleColor.a == 0)

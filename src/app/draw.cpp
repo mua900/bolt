@@ -2247,6 +2247,22 @@ namespace bolt
         return make_draw_group_mesh(mesh, draw_layers[layer].graphics_instance_texture_swapchain, texture, init_size);
     }
 
+    void RenderContext::set_mesh(MeshId id, MeshReference ref)
+    {
+        if (!id.is_valid()) panic("Trying to set invalid mesh id");
+
+        if (id.is_frame) mesh_ref_frame[id.index] = ref;
+        else             mesh_ref[id.index] = ref;
+    }
+
+    MeshReference RenderContext::get_mesh(MeshId id)
+    {
+        if (!id.is_valid()) return MeshReference::get_invalid();
+
+        if (id.is_frame) return mesh_ref_frame[id.index];
+        else             return mesh_ref[id.index];
+    }
+
     void RenderContext::set_draw_group_texture(DrawId id, Texture texture)
     {
         DrawGroup& group = get_draw_group(id);

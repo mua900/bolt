@@ -19,7 +19,7 @@ struct VSOutput {
     float4 color : TEXCOORD3;
 };
 
-VSOutput main(VSInput input)
+VSOutput shader_main(VSInput input)
 {
     float3 position = input.light_position + float3(input.position * input.radius * 2.0, 0);
 

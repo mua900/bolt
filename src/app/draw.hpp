@@ -256,21 +256,8 @@ namespace bolt
         DrawId make_unlit_draw_group(MeshId mesh, int init_size, int layer);
         DrawId make_unlit_texture_draw_group(MeshId mesh, Texture texture, int init_size, int layer);
 
-        void set_mesh(MeshId id, MeshReference ref)
-        {
-            if (!id.is_valid()) panic("Trying to set invalid mesh id");
-
-            if (id.is_frame) mesh_ref_frame[id.index] = ref;
-            else             mesh_ref[id.index] = ref;
-        }
-
-        MeshReference get_mesh(MeshId id)
-        {
-            if (!id.is_valid()) return MeshReference::get_invalid();
-
-            if (id.is_frame) return mesh_ref_frame[id.index];
-            else             return mesh_ref[id.index];
-        }
+        void set_mesh(MeshId id, MeshReference ref);
+        MeshReference get_mesh(MeshId id);
 
         MeshId make_mesh(MeshInstanceData& mesh);
         void remove_mesh(MeshId id);

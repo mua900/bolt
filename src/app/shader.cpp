@@ -48,7 +48,7 @@ namespace bolt {
         SDL_GPUShaderCreateInfo info = {};
         info.code_size = code.size;
         info.code = code.data;
-        info.entrypoint = "main";
+        info.entrypoint = ShaderEntryPoint;
         info.format = format;
         info.stage = shaderStage;
         info.num_samplers = shader.numSamplers;
@@ -87,14 +87,14 @@ namespace bolt {
         fragmentLightInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
         fragmentCompositionInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
 
-        vertexInfo.entrypoint = "main";
-        vertexInstanceInfo.entrypoint = "main";
-        vertexLightInfo.entrypoint = "main";
-        vertexCompositionInfo.entrypoint = "main";
-        fragmentInfo.entrypoint = "main";
-        fragmentTextureInfo.entrypoint = "main";
-        fragmentLightInfo.entrypoint = "main";
-        fragmentCompositionInfo.entrypoint = "main";
+        vertexInfo.entrypoint = ShaderEntryPoint;
+        vertexInstanceInfo.entrypoint = ShaderEntryPoint;
+        vertexLightInfo.entrypoint = ShaderEntryPoint;
+        vertexCompositionInfo.entrypoint = ShaderEntryPoint;
+        fragmentInfo.entrypoint = ShaderEntryPoint;
+        fragmentTextureInfo.entrypoint = ShaderEntryPoint;
+        fragmentLightInfo.entrypoint = ShaderEntryPoint;
+        fragmentCompositionInfo.entrypoint = ShaderEntryPoint;
 
         // mvp
         vertexInfo.num_uniform_buffers = 1;

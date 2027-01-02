@@ -15,7 +15,7 @@ struct PSInput
     float2 uv : TEXCOORD0;
 };
 
-void main(PSInput input, out float4 fragColor : SV_Target)
+void shader_main(PSInput input, out float4 fragColor : SV_Target)
 {
     float4 albedo = colorTexture.Sample(colorSampler, input.uv);
     float4 light = lightTexture.Sample(lightSampler, input.uv);

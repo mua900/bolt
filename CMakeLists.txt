@@ -56,6 +56,7 @@ add_library(bolt ${LINK_TYPE}
 	src/app/animation.cpp
 	src/app/serialize.hpp
 	src/app/serialize.cpp
+	src/app/vector_math.hpp
 	src/app/physics.hpp
 	src/app/physics.cpp
 	src/app/net.hpp

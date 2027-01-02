@@ -84,8 +84,8 @@ namespace bolt {
 
     struct vec2 {
         float x = 0, y = 0;
-        vec2() {}
-        vec2(float p_x, float p_y) : x(p_x), y(p_y) {}
+        constexpr vec2() {}
+        constexpr vec2(float p_x, float p_y) : x(p_x), y(p_y) {}
         explicit vec2(float p) : x(p), y(p) {}
 
         vec3 v3(float z) const;

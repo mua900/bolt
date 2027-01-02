@@ -2,6 +2,8 @@
 
 namespace bolt
 {
+    
+    
     Direction aabb_overlap(Rectangle& r1, Rectangle& r2)
     {
         bool x = r1.x + r1.w / 2 > r2.x - r2.w / 2 && r2.x + r2.w / 2 > r1.x - r1.w / 2;

@@ -1,7 +1,7 @@
 {
     "entryPoints" : [
         {
-            "name" : "main",
+            "name" : "shader_main",
             "mode" : "vert"
         }
     ],

@@ -6,7 +6,7 @@ struct PSInput {
     float4 color : TEXCOORD3;
 };
 
-void main(PSInput input, out float4 fragColor : SV_Target)
+void shader_main(PSInput input, out float4 fragColor : SV_Target)
 {
     float distance = length(input.local_position * 2.0);
 

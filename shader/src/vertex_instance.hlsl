@@ -21,7 +21,7 @@ struct VSOutput {
     float4 color : TEXCOORD1;
 };
 
-VSOutput main(VSInput input)
+VSOutput shader_main(VSInput input)
 {
     float2 uv = input.uv;
     uv = input.uv * input.sourceScale + input.sourceOffset;

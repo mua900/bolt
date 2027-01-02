@@ -4,7 +4,7 @@ struct PSInput {
     float4 color : TEXCOORD1;
 };
 
-void main(PSInput input, out float4 fragColor : SV_Target)
+void shader_main(PSInput input, out float4 fragColor : SV_Target)
 {
     fragColor = input.color;
 }

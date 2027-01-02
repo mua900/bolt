@@ -6,6 +6,8 @@
 
 namespace bolt {
 
+    inline const char *ShaderEntryPoint = "shader_main";
+
     struct RenderContext;
 
     enum ShaderStage {

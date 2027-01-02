@@ -14,7 +14,7 @@ struct VSOutput {
     float4 color : TEXCOORD1;
 };
 
-VSOutput main(VSInput input)
+VSOutput shader_main(VSInput input)
 {
     VSOutput output;
     output.position = mul(ModelViewProjection, float4(input.position, 0.0, 1.0));

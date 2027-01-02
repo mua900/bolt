@@ -6,6 +6,9 @@ import shutil
 from typing import List
 from pathlib import Path
 
+# @sync
+ShaderEntryPoint : str = "shader_main"
+
 def to_spirv_cross_stage_name(stage_name : str) -> str:
     if stage_name == "vertex":
         return "vert"
@@ -52,14 +55,14 @@ def compile_shaders(shaders : List[str], shader_stage : str, directory : Path, r
         # whereas if you have dxc installed it is used to directly output dxil
 
         if shader_cross_available:
-            command_spv = ["shadercross", shader, "-s", "HLSL", "-d", "SPIRV", "-e", "main", "-t", shader_stage, "-o", spv_out]
-            command_dxil = ["shadercross", shader, "-s", "HLSL", "-d", "DXIL", "-e", "main", "-t", shader_stage, "-o", dxil_out]
-            command_msl = ["shadercross", shader, "-s", "HLSL", "-d", "MSL", "-e", "main", "-t", shader_stage, "-o", msl_out]
+            command_spv = ["shadercross", shader, "-s", "HLSL", "-d", "SPIRV", "-e", ShaderEntryPoint, "-t", shader_stage, "-o", spv_out]
+            command_dxil = ["shadercross", shader, "-s", "HLSL", "-d", "DXIL", "-e", ShaderEntryPoint, "-t", shader_stage, "-o", dxil_out]
+            command_msl = ["shadercross", shader, "-s", "HLSL", "-d", "MSL", "-e", ShaderEntryPoint, "-t", shader_stage, "-o", msl_out]
             if spirv_cross_available and reflect_out:
                 command_reflect = ["spirv-cross", spv_out, "--reflect", "--output", reflect_out]
         elif dxc_available:
-            command_spv = ["dxc", "-spirv", "-T", target, "-E", "main", shader, "-Fo", spv_out]
-            command_dxil = ["dxc", "-T", target, "-E", "main", shader, "-Fo", dxil_out]
+            command_spv = ["dxc", "-spirv", "-T", target, "-E", ShaderEntryPoint, shader, "-Fo", spv_out]
+            command_dxil = ["dxc", "-T", target, "-E", ShaderEntryPoint, shader, "-Fo", dxil_out]
             if spirv_cross_available:
                 command_msl = ["spirv-cross", "--msl", spv_out, "--stage", to_spirv_cross_stage_name(shader_stage), "--output", msl_out]
                 if reflect_out:
