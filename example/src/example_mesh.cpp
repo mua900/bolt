@@ -72,10 +72,13 @@ void draw_callback(void *userdata, bolt::Application *app)
 {
     State *state = (State*) userdata;
 
+    static int frame = 0;
+    frame ++;
     {
         bolt::Draw info = bolt::make_draw_info(bolt::vec2(10, 0), bolt::vec2(1, 1), bolt::Colorf(0.5, 0.3, 0.3));
         bolt::draw(app->render, info, state->draw_id);
     }
+    // if (frame < 120) return;
 
     {
         bolt::MeshInstanceData data = {};

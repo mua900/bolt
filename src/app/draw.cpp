@@ -46,10 +46,14 @@ namespace bolt
     void upload_frame_mesh_data(RenderContext& render, MeshUpload& upload);
     void upload_frame_texture_data(RenderContext& render);
 
+    bool resize_gpu_buffers(RenderContext *render);
+
     void draw_user_pipelines(RenderContext& render, const DArray<GraphicsPipelineId>& pipelines);
 
     void reset_frame_data(RenderContext* render)
     {
+        render->next_offset = 0;
+
         for (GPUBuffer& buffer : render->buffers)
         {
             if (buffer.per_frame)
@@ -122,6 +126,13 @@ namespace bolt
         }
 
         if (!render->start_copy_pass())
+        {
+            reset_frame_data(render);
+            render->cancel_command_buffer();
+            return;
+        }
+
+        if (!resize_gpu_buffers(render))
         {
             reset_frame_data(render);
             render->cancel_command_buffer();
@@ -949,10 +960,11 @@ namespace bolt
         SDL_GPUTransferBuffer* vertex_transfer_buffer = SDL_CreateGPUTransferBuffer(render->device, &transferInfo);
         SDL_GPUTransferBuffer* texture_transfer_buffer = SDL_CreateGPUTransferBuffer(render->device, &transferInfo);
         SDL_GPUTransferBuffer* instance_transfer_buffer = SDL_CreateGPUTransferBuffer(render->device, &transferInfo);
+        SDL_GPUTransferBuffer* instance_frame_transfer_buffer = SDL_CreateGPUTransferBuffer(render->device, &transferInfo);
         SDL_GPUTransferBuffer* group_transfer_buffer = SDL_CreateGPUTransferBuffer(render->device, &transferInfo);
         SDL_GPUTransferBuffer* light_transfer_buffer = SDL_CreateGPUTransferBuffer(render->device, &transferInfo);
 
-        if (!(vertex_transfer_buffer && texture_transfer_buffer && instance_transfer_buffer &&
+        if (!(vertex_transfer_buffer && texture_transfer_buffer && instance_transfer_buffer && instance_frame_transfer_buffer &&
               group_transfer_buffer && light_transfer_buffer))
         {
             log_error("Couldn't create transfer buffer");
@@ -1165,6 +1177,7 @@ namespace bolt
         render->texture_transfer_buffer = { texture_transfer_buffer, transferInfo.size };
         render->vertex_transfer_buffer = { vertex_transfer_buffer, transferInfo.size };
         render->instance_transfer_buffer = { instance_transfer_buffer, transferInfo.size };
+        render->instance_frame_transfer_buffer = { instance_frame_transfer_buffer, transferInfo.size };
         render->group_transfer_buffer = { group_transfer_buffer, transferInfo.size };
         render->light_transfer_buffer = { light_transfer_buffer, transferInfo.size };
         render->doLighting = conf->doLights;
@@ -1552,25 +1565,76 @@ namespace bolt
         return true;
     }
 
-    bool RenderContext::resize_gpu_buffer(GPUBuffer& buffer, u32 nsize)
+    bool RenderContext::resize_gpu_buffer(BufferHandle handle, u32 nsize)
     {
-        // @todo copy data over if the buffer is not marked as per frame
+        GPUBuffer& buffer = buffers.get_ref(handle);
+
         if (buffer.size < nsize)
         {
-    #if GRAPHICS_DEBUG
-            log_info("Resize GPU buffer");
-    #endif
-            SDL_GPUBufferCreateInfo ci = { buffer.usage, nsize };
-            SDL_GPUBuffer *gbuffer = SDL_CreateGPUBuffer(device, &ci);
-            if (!gbuffer)
+            #ifdef GRAPHICS_DEBUG
+            log_info("GPU Buffer Resize: %d", nsize);
+            #endif // GRAPHICS_DEBUG
+
+            if (buffer.per_frame)
             {
+                SDL_GPUBufferCreateInfo ci = { buffer.usage, nsize };
+                SDL_GPUBuffer *gbuffer = SDL_CreateGPUBuffer(device, &ci);
+                if (!gbuffer)
+                {
+                    return false;
+                }
+
+                SDL_ReleaseGPUBuffer(device, buffer.buffer);
+                buffer.buffer = gbuffer;
+                buffer.size = ci.size;
+                buffer.used = 0;
+            }
+            else
+            {
+                BufferResize resize = { handle, nsize };
+                buffer_resize.add(resize);
+            }
+        }
+
+        return true;
+    }
+
+    bool resize_gpu_buffers(RenderContext *render)
+    {
+        ASSERT(render->frame.copy_pass);
+
+        for (auto resize : render->buffer_resize)
+        {
+            GPUBuffer& buffer = render->buffers.get_ref(resize.buffer);
+            SDL_GPUBufferCreateInfo ci = {
+                .usage = buffer.usage,
+                .size = resize.new_size
+            };
+
+            SDL_GPUBuffer *new_buffer = SDL_CreateGPUBuffer(render->device, &ci);
+            if (!new_buffer)
+            {
+                log_error("Couldn't create GPU buffer: %s", SDL_GetError());
                 return false;
             }
 
-            SDL_ReleaseGPUBuffer(device, buffer.buffer);
-            buffer.buffer = gbuffer;
-            buffer.size = ci.size;
-            buffer.used = 0;
+            u32 used = std::min(buffer.used, resize.new_size);
+            if (used > 0)
+            {
+
+                SDL_GPUBufferLocation src = {
+                    buffer.buffer, 0
+                };
+                SDL_GPUBufferLocation dst = {
+                    new_buffer, 0
+                };
+                SDL_CopyGPUBufferToBuffer(render->frame.copy_pass, &src, &dst, used, false);
+            }
+
+            SDL_ReleaseGPUBuffer(render->device, buffer.buffer);
+            buffer.buffer = new_buffer;
+            buffer.used = used;
+            buffer.size = resize.new_size;
         }
 
         return true;
@@ -1829,7 +1893,8 @@ namespace bolt
     {
         if (upload.payload.size() > 0)
         {
-            u8 *buffer = (u8*) SDL_MapGPUTransferBuffer(render.device, render.instance_transfer_buffer.buffer, false);
+            TransferBuffer& transfer = upload.info.to_per_frame ? render.instance_frame_transfer_buffer : render.instance_transfer_buffer;
+            u8 *buffer = (u8*) SDL_MapGPUTransferBuffer(render.device, transfer.buffer, false);
             if (!buffer) return false;
 
             size_t offset = 0;
@@ -1853,7 +1918,7 @@ namespace bolt
                 offset += index_size;
             }
 
-            SDL_UnmapGPUTransferBuffer(render.device, render.instance_transfer_buffer.buffer);
+            SDL_UnmapGPUTransferBuffer(render.device, transfer.buffer);
         }
 
         return true;
@@ -1870,6 +1935,8 @@ namespace bolt
                 (upload.info.to_per_frame ? render.index_instance_frame : render.index_instance_buffer) :
                 upload.info.index_buffer;
 
+            TransferBuffer& transfer = upload.info.to_per_frame ? render.instance_frame_transfer_buffer : render.instance_transfer_buffer;
+
             for (auto& mesh : upload.payload)
             {
                 MeshReference reference = {};
@@ -1880,7 +1947,7 @@ namespace bolt
                 SDL_GPUTransferBufferLocation vertex_source = {};
                 SDL_GPUBufferRegion vertex_destination = {};
 
-                vertex_source.transfer_buffer = render.instance_transfer_buffer.buffer;
+                vertex_source.transfer_buffer = transfer.buffer;
                 vertex_source.offset = 0;
 
                 GPUBuffer& vertex_buffer = render.buffers.get_ref(vb_handle);
@@ -1891,7 +1958,7 @@ namespace bolt
                 SDL_GPUTransferBufferLocation index_source = {};
                 SDL_GPUBufferRegion index_destination = {};
 
-                index_source.transfer_buffer = render.instance_transfer_buffer.buffer;
+                index_source.transfer_buffer = transfer.buffer;
                 index_source.offset = vertex_byte;
 
                 GPUBuffer& index_buffer = render.buffers.get_ref(ib_handle);
@@ -1918,7 +1985,7 @@ namespace bolt
                 mesh.indices.reset();
             }
 
-            upload.payload.reset();
+            upload.reset();
         }
     }
 
@@ -2295,7 +2362,7 @@ namespace bolt
             return DRAW_GROUPID_INVALID;
         }
 
-        if (!resize_gpu_buffer(buffers[instance_buffer], memory_req))
+        if (!resize_gpu_buffer(instance_buffer, memory_req))
         {
             return DRAW_GROUPID_INVALID;
         }
@@ -2345,20 +2412,23 @@ namespace bolt
         u32 index_needed = upload.info.index_size + isize;
         u32 needed_size = vertex_needed + index_needed;
 
+        log_info("%d %d %d", vertex_needed, index_needed, needed_size);
+
         BufferHandle vb = upload.info.get_vertex_buffer(this);
         BufferHandle ib = upload.info.get_index_buffer(this);
 
-        if (!resize_transfer_buffer(instance_transfer_buffer, needed_size))
+        TransferBuffer& staging = per_frame ? instance_frame_transfer_buffer : instance_transfer_buffer;
+        if (!resize_transfer_buffer(staging, needed_size))
         {
             return MeshInvalid;
         }
 
-        if (!resize_gpu_buffer(buffers.get_ref(vb), vertex_needed))
+        if (!resize_gpu_buffer(vb, vertex_needed))
         {
             return MeshInvalid;
         }
 
-        if (!resize_gpu_buffer(buffers.get_ref(ib), index_needed))
+        if (!resize_gpu_buffer(ib, index_needed))
         {
             return MeshInvalid;
         }
@@ -2371,6 +2441,7 @@ namespace bolt
         for (VertexInstance v : data.vertices) verts.add(v);
         for (u16 i : data.indices) indices.add(i);
         upload.payload.add(data);
+        // manual move
         data.vertices.reset_fields();
         data.indices.reset_fields();
 
@@ -2398,7 +2469,7 @@ namespace bolt
             return false;
         }
 
-        if (!render->resize_gpu_buffer(render->buffers[render->light_buffer], memory_req))
+        if (!render->resize_gpu_buffer(render->light_buffer, memory_req))
         {
             return false;
         }
@@ -2415,7 +2486,7 @@ namespace bolt
             return false;
         }
 
-        if (!render->resize_gpu_buffer(render->buffers[render->light_buffer], memory_req))
+        if (!render->resize_gpu_buffer(render->light_buffer, memory_req))
         {
             return false;
         }

@@ -188,12 +188,26 @@ namespace bolt
     {
         DArray<MeshData> payload = {};
         MeshUploadInfo info = {};
+
+        void reset()
+        {
+            payload.reset();
+            info.vertex_size = 0;
+            info.index_size = 0;
+        }
     };
 
     struct MeshInstanceUpload
     {
         DArray<MeshInstanceData> payload = {};
         MeshUploadInfo info = {};
+
+        void reset()
+        {
+            payload.reset();
+            info.vertex_size = 0;
+            info.index_size = 0;
+        }
     };
 
     // resets the input transfer data

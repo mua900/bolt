@@ -56,6 +56,11 @@ namespace bolt
         {}
     };
 
+    struct BufferResize {
+        BufferHandle buffer = {};
+        u32 new_size = {};
+    };
+
 } // namespace
 
 #endif // BOLT_BUFFER_HPP

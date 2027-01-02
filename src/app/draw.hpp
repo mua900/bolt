@@ -147,6 +147,8 @@ namespace bolt
         BufferHandle instance_buffer = {};
         BufferHandle light_buffer = {};
 
+        DArray<BufferResize> buffer_resize = {};
+
         SDL_GPUTexture* render_target = nullptr;
         SDL_GPUTexture* light_target = nullptr;
         SDL_GPUTexture* depth_target = nullptr;
@@ -156,6 +158,8 @@ namespace bolt
         TransferBuffer vertex_transfer_buffer = {};
         // used for uploading VertexInstance data
         TransferBuffer instance_transfer_buffer = {};
+        // used for uploading per frame VertexInstance data
+        TransferBuffer instance_frame_transfer_buffer = {};
         // used for uploading instance data
         TransferBuffer group_transfer_buffer = {};
         // used for uploading light data
@@ -196,7 +200,7 @@ namespace bolt
         size_t calculate_resource_video_memory_usage() const;
 
         bool resize_transfer_buffer(TransferBuffer& buffer, u32 nsize);
-        bool resize_gpu_buffer(GPUBuffer& buffer, u32 nsize);
+        bool resize_gpu_buffer(BufferHandle handle, u32 nsize);
 
         bool gpu_inited() const
         {
