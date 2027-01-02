@@ -101,15 +101,15 @@ namespace bolt
         vec2 scale = {};
 
         ButtonGroup() {}
-        ButtonGroup(UiElementId ident, vec2 pos, vec2 sca, Color back) : id(ident), position(pos), scale(sca), background(back) {}
+        ButtonGroup(UiElementId ident, vec2 pos, vec2 sca, Color back) : id(ident), position(pos), background(back), scale(sca) {}
     };
 
     struct GapBuffer {
         char* buffer = nullptr;
-        int buffer_size = 0;
-        int length = 0;
-        int gap_index = 0;
-        int end_gap = 0;
+        u32 buffer_size = 0;
+        u32 length = 0;
+        u32 gap_index = 0;
+        u32 end_gap = 0;
 
         GapBuffer() {}
 
@@ -140,12 +140,12 @@ namespace bolt
             reset();
         }
 
-        void initialize(int init_buffer_size);
-        void append(String string, int where);
-        void remove(int where, int amount);
-        char get_character(int index);
-        void move_gap(int position);
-        void resize(int size);
+        void initialize(u32 init_buffer_size);
+        void append(String string, u32 where);
+        void remove(u32 where, u32 amount);
+        char get_character(u32 index);
+        void move_gap(u32 position);
+        void resize(u32 size);
         void get_string(String_Builder& sb);
 
         void reset();
@@ -163,14 +163,14 @@ namespace bolt
 
     struct TextSelection
     {
-        int start;
-        int end;
+        u32 start;
+        u32 end;
     };
 
     struct CursorScreenPosition {
-        int line;
-        int pixel_x;
-        int pixel_y;
+        u32 line;
+        u32 pixel_x;
+        u32 pixel_y;
     };
 
     struct Text_Field
@@ -185,16 +185,16 @@ namespace bolt
 
         GapBuffer m_buffer = {};
         String_Builder m_text = {};
-        int text_gap = 0;
+        u32 text_gap = 0;
         AssetId fontId = {};
-        int m_cursor_pixel_x = 0;
-        int m_cursor_pixel_y = 0;
-        int m_cursor_line = 0;
-        int m_line_count = 0;
+        u32 m_cursor_pixel_x = 0;
+        u32 m_cursor_pixel_y = 0;
+        u32 m_cursor_line = 0;
+        u32 m_line_count = 0;
 
         // bytes
-        int m_cursor = 0;
-        int m_selection_point = 0;
+        u32 m_cursor = 0;
+        u32 m_selection_point = 0;
 
         float mouse_x = 0;
         float mouse_y = 0;
@@ -326,7 +326,7 @@ namespace bolt
         void delete_text()
         {
             TextSelection s = get_selection();
-            int amount = s.end - s.start;
+            u32 amount = s.end - s.start;
             m_buffer.remove(s.start, amount);
             text_gap = m_buffer.gap_index;
 
@@ -338,13 +338,11 @@ namespace bolt
             if (m_cursor != m_selection_point)
                 return;
 
-            ASSERT(m_cursor >= 0);
-
             if (m_cursor == 0)
                 return;
 
             String current = this->get_string();
-            int codepointSize = utf8_previous(current, m_cursor);
+            u32 codepointSize = utf8_previous(current, m_cursor);
 
             m_cursor -= codepointSize;
             m_buffer.remove(m_cursor, codepointSize);
@@ -360,20 +358,20 @@ namespace bolt
                 return;
 
             String current = this->get_string();
-            int codepointSize = utf8_next(current, m_cursor);
+            u32 codepointSize = utf8_next(current, m_cursor);
 
             m_buffer.remove(m_cursor, codepointSize);
             text_gap = m_buffer.gap_index;
             m_selection_point = m_cursor;
         }
 
-        void delete_at_character(int character)
+        void delete_at_character(u32 character)
         {
             if (character >= m_buffer.length - 1)
                 return;
 
             String current = this->get_string();
-            int codepointSize = utf8_next(current, m_cursor);
+            u32 codepointSize = utf8_next(current, m_cursor);
 
             m_cursor = character;
             m_selection_point = character + codepointSize;
@@ -386,11 +384,16 @@ namespace bolt
 
         void set_text_input_area(SDL_Window* window, int line_skip)
         {
-            const SDL_Rect area = { int(m_area.x), int(m_area.y) + m_cursor_line * line_skip, int(m_area.w), line_skip};
+            const SDL_Rect area = {
+                static_cast<int>(m_area.x),
+                static_cast<int>(m_area.y + m_cursor_line * line_skip),
+                static_cast<int>(m_area.w),
+                static_cast<int>(line_skip)
+            };
             SDL_SetTextInputArea(window, &area, m_cursor_pixel_x);
         }
 
-        CursorScreenPosition get_cursor_from_selection(int cursor, String string, Font font, bool wrapped);
+        CursorScreenPosition get_cursor_from_selection(u32 cursor, String string, Font font, bool wrapped);
         size_t get_cursor_from_mouse(vec2 mouse_position, String string, Font font, bool wrapped);
 
         void calculate_cursor_from_selection(String string, Font font, bool wrapped);

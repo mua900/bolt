@@ -3,20 +3,20 @@
 namespace bolt
 {
 
-    int string_length(const char* cstr) {
-        return (int)strlen(cstr);
+    u32 string_length(const char* cstr) {
+        return (u32)strlen(cstr);
     }
 
     String make_string(const char* s)
     {
-        int len = (int)strlen(s);
+        u32 len = (u32)strlen(s);
         return { s, len };
     }
 
     bool string_compare(String s1, String s2)
     {
         if (s1.size != s2.size) return false;
-        for (int i = 0; i < s1.size; i++)
+        for (u32 i = 0; i < s1.size; i++)
         {
             if (s1.data[i] != s2.data[i]) return false;
         }
@@ -24,7 +24,7 @@ namespace bolt
     }
 
 
-    String next_word(String source, int& offset, char delimeter)
+    String next_word(String source, u32& offset, char delimeter)
     {
         offset += string_match_character(source, offset, delimeter);
         String word = string_slice_to_character(source, offset, delimeter);
@@ -32,7 +32,7 @@ namespace bolt
         return word;
     }
 
-    String string_get_paren_content(String source, int& offset, char delimOpen, char delimClose)
+    String string_get_paren_content(String source, u32& offset, char delimOpen, char delimClose)
     {
         offset += string_match_character(source, offset, delimOpen);
         String word = string_slice_to_character(source, offset, delimClose);
@@ -42,11 +42,12 @@ namespace bolt
 
     String string_slice(String s, int start, int end)
     {
-        return String { s.data + start, end - start };
+        ASSERT_DEBUG(end >= start);
+        return String { s.data + start, u32(end - start) };
     }
 
     String string_slice_to_character(String s, int start, char c) {
-        int cursor = start;
+        u32 cursor = start;
         while (cursor < s.size && s.data[cursor] != c) {
             cursor += 1;
         }
@@ -54,9 +55,9 @@ namespace bolt
         return String(s.data + start, cursor - start);
     }
 
-    int string_match_start(String s1, String s2)
+    u32 string_match_start(String s1, String s2)
     {
-        int cursor = 0;
+        u32 cursor = 0;
         while (cursor < s1.size && cursor < s2.size)
         {
             if (s1.data[cursor] != s2.data[cursor])
@@ -72,14 +73,14 @@ namespace bolt
         return string_match_start(s, start) == start.size;
     }
 
-    int string_match_character(const String s, int offset, char c)
+    u32 string_match_character(const String s, u32 offset, char c)
     {
         if (offset >= s.size)
         {
             return 0;
         }
 
-        int count = 0;
+        u32 count = 0;
         while (s.size - (offset + count) > 0 && s.data[offset + count] == c)
         {
             count += 1;
@@ -88,12 +89,12 @@ namespace bolt
         return count;
     }
 
-    int string_find_character(String s, int offset, char c)
+    int string_find_character(String s, u32 offset, char c)
     {
         if (offset >= s.size)
             return -1;
 
-        int cursor = 0;
+        u32 cursor = 0;
         while (s.size - (offset + cursor) > 0 && s.data[offset + cursor] != c)
         {
             cursor += 1;
@@ -130,7 +131,7 @@ namespace bolt
     {
         u64 hash = 5383;
 
-        for (int i = 0; i < s.size; i++)
+        for (u32 i = 0; i < s.size; i++)
         {
             int c = s.data[i];
             hash = ((hash << 5) + hash) + c;
@@ -177,7 +178,7 @@ namespace bolt
         return res;
     }
 
-    void String_Builder::create(int initial_capacity)
+    void String_Builder::create(u32 initial_capacity)
     {
         ASSERT(initial_capacity > 0);
         buffer = (char*)malloc(initial_capacity);
@@ -186,16 +187,16 @@ namespace bolt
         cursor = 0;
     }
 
-    String_Builder::String_Builder(int initial_capacity) {
+    String_Builder::String_Builder(u32 initial_capacity) {
         create(initial_capacity);
     }
 
-    void String_Builder::remove(int amount)
+    void String_Builder::remove(u32 amount)
     {
-        cursor = std::max(0, cursor - amount);
+        cursor = cursor < amount ? 0 : cursor - amount;
     }
 
-    void String_Builder::remove_slice(int start, int end)
+    void String_Builder::remove_slice(u32 start, u32 end)
     {
         if (start >= cursor || start >= end)
             return;
@@ -210,7 +211,7 @@ namespace bolt
     }
 
     void String_Builder::resize() {
-        int ncap = buffer_capacity ? buffer_capacity * 2 : 32;
+        u32 ncap = buffer_capacity ? buffer_capacity * 2 : 32;
         char* nbuff = (char*) malloc(ncap);
         if (!nbuff) panic("Malloc fail");
         if (buffer)
@@ -222,7 +223,7 @@ namespace bolt
         buffer_capacity = ncap;
     }
 
-    int String_Builder::ensure_size(int size) {
+    u32 String_Builder::ensure_size(u32 size) {
         int count = 0;
         while (size >= buffer_capacity) {
             resize();
@@ -238,7 +239,7 @@ namespace bolt
         return 0;
     }
 
-    int String_Builder::append(String string) {
+    u32 String_Builder::append(String string) {
         ensure_size(cursor + string.size);
 
         std::memcpy(buffer + cursor, string.data, string.size);
@@ -246,12 +247,12 @@ namespace bolt
         return string.size;
     }
 
-    int String_Builder::append_path(String string)
+    u32 String_Builder::append_path(String string)
     {
-        int total = 0;
+        u32 total = 0;
 
         ensure_size(cursor + string.size);
-        for (int i = 0; i < string.size; i++) {
+        for (u32 i = 0; i < string.size; i++) {
             if (string.data[i] == '/')
             {
                 total += append(make_string(PathSeparator));
@@ -270,7 +271,7 @@ namespace bolt
     }
 
 
-    int String_Builder::append_char(char ch) {
+    u32 String_Builder::append_char(char ch) {
         ensure_size(cursor + 1);
 
         buffer[cursor] = ch;
@@ -278,54 +279,54 @@ namespace bolt
         return 1;
     }
 
-    int String_Builder::append_integer(int n)
+    u32 String_Builder::append_integer(int n)
     {
         char buffer[128];
-        int len = snprintf(buffer, sizeof(buffer), "%d", n);
+        u32 len = snprintf(buffer, sizeof(buffer), "%d", n);
         append(make_string(buffer));
         return len;
     }
 
-    int String_Builder::append_hex(int n) {
+    u32 String_Builder::append_hex(int n) {
         char buffer[128];
-        int len = snprintf(buffer, sizeof(buffer), "%x", n);
+        u32 len = snprintf(buffer, sizeof(buffer), "%x", n);
         append(make_string(buffer));
         return len;
     }
 
-    int String_Builder::append_float(float n) {
+    u32 String_Builder::append_float(float n) {
     	char buffer[128];
-    	int len = snprintf(buffer, sizeof(buffer), "%1.3f", n);
+    	u32 len = snprintf(buffer, sizeof(buffer), "%1.3f", n);
     	append(make_string(buffer));
     	return len;
     }
 
     String String_Builder::put_string(String s) {
-        int c = cursor;
+        u32 c = cursor;
         append(s);
         return String(buffer + c, s.size);
     }
 
     String String_Builder::put_path(String path) {
-        int c = cursor;
+        u32 c = cursor;
         append_path(path);
         return String(buffer + c, path.size);
     }
 
-    int String_Builder::clear_and_append(String s) {
+    u32 String_Builder::clear_and_append(String s) {
         cursor = 0;
         append(s);
         return s.size;
     }
 
-    int String_Builder::clear_and_append_float(float n) {
+    u32 String_Builder::clear_and_append_float(float n) {
         clear();
         return append_float(n);
     }
 
 
-    int String_Builder::append_many(String* strings, int n) {
-        int total_length = 0;
+    u32 String_Builder::append_many(String* strings, int n) {
+        u32 total_length = 0;
         for (int i = 0; i < n; i++) {
             total_length += strings[i].size;
         }
@@ -368,12 +369,12 @@ namespace bolt
         return String(buffer, cursor);
     }
 
-    String String_Builder::slice(int start, int length) const
+    String String_Builder::slice(u32 start, u32 length) const
     {
         return String(buffer + start, length);
     }
 
-    bool String::advance(int amount) {
+    bool String::advance(u32 amount) {
         if (amount >= size)
         {
             return false;
@@ -399,7 +400,7 @@ namespace bolt
     }
 
 
-    int utf8_handle_start_character(u8 c)
+    u32 utf8_handle_start_character(u8 c)
     {
         if (!(c & 0x80))                return 1;
         if ((c & 0xE0) == 0xC0)         return 2;
@@ -414,7 +415,7 @@ namespace bolt
     }
 
     // 0 for error
-    int utf8_next(String s, int offset)
+    u32 utf8_next(String s, u32 offset)
     {
         if (offset >= s.size)
         {
@@ -422,14 +423,14 @@ namespace bolt
         }
 
         u8 c = s.data[offset];
-        int len = utf8_handle_start_character(c);
+        u32 len = utf8_handle_start_character(c);
 
         if (offset + len - 1 >= s.size)
         {
             return 0;
         }
 
-        int i = 1;
+        u32 i = 1;
         while (i < len)
         {
             c = s.data[offset + i];
@@ -445,15 +446,15 @@ namespace bolt
         return len;
     }
 
-    int utf8_previous(String s, int offset)
+    u32 utf8_previous(String s, u32 offset)
     {
-        if (offset > s.size || offset < 0)
+        if (offset > s.size || offset == 0)
         {
             return 0;
         }
 
         u8 c = s.data[offset - 1];
-        int i = 1;
+        u32 i = 1;
         while (utf8_is_continuation(c))
         {
             i += 1;
@@ -466,7 +467,7 @@ namespace bolt
             c = s.data[offset - i];
         }
 
-        int len = utf8_handle_start_character(c);
+        u32 len = utf8_handle_start_character(c);
 
         if (len != i)
         {
@@ -476,13 +477,13 @@ namespace bolt
         return len;
     }
 
-    int string_length_utf8(String s)
+    u32 string_length_utf8(String s)
     {
-        int count = 0;
-        int pos = 0;
+        u32 count = 0;
+        u32 pos = 0;
         while (pos < s.size)
         {
-            int next = utf8_next(s, pos);
+            u32 next = utf8_next(s, pos);
             if (next == 0)
             {
                 return 0;

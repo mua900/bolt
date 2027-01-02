@@ -142,11 +142,11 @@ namespace bolt
     #define ARRAY_SIZE(x) (sizeof(x)/sizeof(x[0]))
 
     #ifdef _WIN32
-        static inline const char* PathSeparator = "\\";
-        static inline const char* NewLine = "\r\n";
+        inline constexpr const char* PathSeparator = "\\";
+        inline constexpr const char* NewLine = "\r\n";
     #else
-        static inline const char* PathSeparator = "/";
-        static inline const char* NewLine = "\n";
+        inline constexpr const char* PathSeparator = "/";
+        inline constexpr const char* NewLine = "\n";
     #endif
 
 } // namespace

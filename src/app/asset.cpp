@@ -130,7 +130,7 @@ namespace bolt
         String shader = make_string("shader");
         String font = make_string("font");
 
-        int cursor = 0;
+        u32 cursor = 0;
         String kind = string_slice_to_character(line, 0, ' ');
 
         AssetKind asset_kind;
@@ -326,6 +326,9 @@ namespace bolt
 
     bool parse_audio_attribute(String attribute, MIX_Audio*& audio, AttributeInfo *info)
     {
+        (void) attribute;
+        (void) audio;
+        (void) info;
         return false;
     }
 
@@ -453,14 +456,14 @@ namespace bolt
 
     bool parse_asset_description(const char* description, AssetCatalog& catalog, bool check_unique)
     {
-        int cursor = 0;
-        int line_number = 0;
+        u32 cursor = 0;
+        u32 line_number = 0;
 
         String desc = make_string(description);
         while (cursor < desc.size)
         {
             String line = string_slice_to_character(desc, cursor, '\n');
-            int next_line_offset = cursor + line.size;
+            u32 next_line_offset = cursor + line.size;
             next_line_offset += string_match_character(desc, next_line_offset, '\n');
 
             Asset asset = {};
@@ -649,7 +652,6 @@ namespace bolt
 
     AssetLoadResult load_asset_at_index(int index, AssetCatalog& catalog)
     {
-        AssetLoadContext& load_context = catalog.load_context;
         auto asset_path = catalog.catalog.get_string(catalog.assets[index].path);
         get_to_asset_path_string(catalog.path, asset_path);
 
@@ -742,6 +744,7 @@ namespace bolt
                         asset.identifier.id = -1;
                         return AssetIncompatible;
                     }
+                    default: panic("Invalid result from loadShader");
                 }
             }
             default: {
@@ -793,6 +796,7 @@ namespace bolt
 
     SDL_EnumerationResult unload_asset_callback(void* userdata, const char* dirname, const char* fname)
     {
+        (void) dirname;
         AssetCatalog* catalog = (AssetCatalog*) userdata;
 
         String name = String(fname);

@@ -60,7 +60,7 @@ namespace bolt {
 	{
 		bool okay = true;
 		// currently the if no satisfactory input is found between alternatives, the last one is chosen
-		for (int i = 0; okay && (i < num_input); i++)
+		for (u32 i = 0; okay && (i < num_input); i++)
 		{
 			bool last = (i == num_input - 1);
 

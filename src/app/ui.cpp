@@ -26,7 +26,7 @@ namespace bolt
         }
     }
 
-    void GapBuffer::initialize(int init_buffer_size) {
+    void GapBuffer::initialize(u32 init_buffer_size) {
         buffer = (char*) std::malloc(init_buffer_size);
         buffer_size = init_buffer_size;
         gap_index = 0;
@@ -43,14 +43,13 @@ namespace bolt
         end_gap = 0;
     }
 
-    void GapBuffer::append(String string, int where)
+    void GapBuffer::append(String string, u32 where)
     {
-        if (!(where <= length && where >= 0)) {
+        if (where > length) {
             return;
         }
 
         if (length + string.size > buffer_size) {
-            ASSERT(buffer_size >= 0);
             if (buffer_size == 0)
             {
                 initialize(256);
@@ -66,7 +65,7 @@ namespace bolt
             move_gap(where);
         }
 
-        for (int i = 0; i < string.size; i++)
+        for (u32 i = 0; i < string.size; i++)
         {
             buffer[gap_index + i] = string.data[i];
         }
@@ -75,14 +74,14 @@ namespace bolt
         gap_index += string.size;
     }
 
-    void GapBuffer::remove(int where, int amount)
+    void GapBuffer::remove(u32 where, u32 amount)
     {
         if (where + amount > length)
         {
             amount = length - where;
         }
 
-        if (!(where < length && where >= 0))
+        if (where >= length)
             return;
 
         move_gap(where);
@@ -90,7 +89,7 @@ namespace bolt
         length -= amount;
     }
 
-    char GapBuffer::get_character(int index)
+    char GapBuffer::get_character(u32 index)
     {
         if (index < gap_index)
         {
@@ -102,15 +101,15 @@ namespace bolt
         }
     }
 
-    void GapBuffer::move_gap(int position)
+    void GapBuffer::move_gap(u32 position)
     {
-        if (!(position <= length && position >= 0)) {
+        if (position > length) {
             return;
         }
 
-        int start = 0;
-        int dest = 0;
-        int amount = 0;
+        u32 start = 0;
+        u32 dest = 0;
+        u32 amount = 0;
         if (position < gap_index) {
             amount = gap_index - position;
             start = position;
@@ -124,20 +123,20 @@ namespace bolt
 
         std::memmove(buffer + dest, buffer + start, amount);
 
-        int gap_size = end_gap - gap_index;
+        u32 gap_size = end_gap - gap_index;
         gap_index = position;
         end_gap = gap_index + gap_size;
     }
 
-    void GapBuffer::resize(int size)
+    void GapBuffer::resize(u32 size)
     {
         if (size < length) {
             panic("Invalid GapBuffer");
             return;  // failure
         }
 
-        int start_chars = gap_index;
-        int end_chars = buffer_size - end_gap;
+        u32 start_chars = gap_index;
+        u32 end_chars = buffer_size - end_gap;
 
         char* nbuffer = (char*) std::malloc(size);
         ASSERT(nbuffer);
@@ -165,7 +164,7 @@ namespace bolt
         m_cursor_pixel_y = cursorPosition.pixel_y;
     }
 
-    CursorScreenPosition Text_Field::get_cursor_from_selection(int cursor, String string, Font font, bool wrapped)
+    CursorScreenPosition Text_Field::get_cursor_from_selection(u32 cursor, String string, Font font, bool wrapped)
     {
         CursorScreenPosition pos = {};
 
@@ -571,6 +570,8 @@ namespace bolt
 
         path.remove(font_folder.size + 1 + font_file.size);
 
+        font->font = ttf_font;
+        font->size = size;
         return success;
     }
 
@@ -1020,10 +1021,8 @@ namespace bolt
             }
         }
 
-        GPUTexture tex = render->get_texture(state->hoverText.text.texture);
-    	float hoverWidth = tex.width;
-    	float hoverHeight = tex.height;
         // @todo
+        // GPUTexture tex = render->get_texture(state->hoverText.text.texture);
     }
 
     void render_text_button(RenderContext* render, const TextButton& button)
@@ -1279,11 +1278,11 @@ namespace bolt
             vec2 top_left = area.get_top_left();
             vec2 text_scale = render->get_texture_size(text_texture.texture);
 
-            int line_count = text_field.m_line_count;
             float font_size = text_field.m_font_size;
 
             int line_skip = TTF_GetFontLineSkip(font.font);
 
+            // @todo @missing
             /*
             SDL_Rect clip = {
                 int(area.x - area.w / 2),
@@ -1308,11 +1307,11 @@ namespace bolt
 
                 // selected area
                 CursorScreenPosition cursorPos = text_field.get_cursor_from_selection(text_field.m_selection_point, string, font, true);
-                int lineCount = std::abs(text_field.m_cursor_line - cursorPos.line);
+                int lineCount = text_field.m_cursor_line - cursorPos.line;
                 if (lineCount == 0)
                 {
                     float width = std::fabs(text_field.m_cursor_pixel_x - cursorPos.pixel_x);
-                    int pixelX = bolt::min(text_field.m_cursor_pixel_x, cursorPos.pixel_x);
+                    u32 pixelX = bolt::min(text_field.m_cursor_pixel_x, cursorPos.pixel_x);
                     Rectangle area = {
                         top_left.x + pixelX, top_left.y + cursorPos.pixel_y,
                         width, float(line_skip)
@@ -1335,7 +1334,7 @@ namespace bolt
                     }
 
                     draw_quad(render, vec2(top_left.x + start.pixel_x, top_left.y + start.line * line_skip), vec2(area.w - start.pixel_x, line_skip), 0, highlightColor);
-                    for (int i = start.line + 1; i < end.line; i++)
+                    for (u32 i = start.line + 1; i < end.line; i++)
                     {
                         draw_quad(render, vec2(top_left.x, top_left.y + i * line_skip), vec2(area.w, line_skip), 0, highlightColor);
                     }

@@ -50,12 +50,16 @@ namespace bolt {
 
         return true;
     #elif SDL_PLATFORM_LINUX
+        (void) platform;
         return false;
     #elif SDL_PLATFORM_MACOS
+        (void) platform;
         return false;
     #elif SDL_PLATFORM_ANDROID
+        (void) platform;
     	return false;
     #elif SDL_PLATFORM_EMSCRIPTEN
+        (void) platform;
         return false;
     #endif
     }
@@ -65,9 +69,13 @@ namespace bolt {
     #if SDL_PLATFORM_WINDOWS
         platform->dxgi_adapter3->Release();
     #elif SDL_PLATFORM_LINUX
+        (void) platform;
     #elif SDL_PLATFORM_MACOS
+        (void) platform;
     #elif SDL_PLATFORM_ANDROID
+        (void) platform;
     #elif SDL_PLATFORM_EMSCRIPTEN
+        (void) platform;
     #endif
     }
 
@@ -82,12 +90,20 @@ namespace bolt {
         }
         return true;
     #elif SDL_PLATFORM_LINUX
+        (void) platform;
+        (void) info;
         return false;
     #elif SDL_PLATFORM_MACOS
+        (void) platform;
+        (void) info;
         return false;
     #elif SDL_PLATFORM_ANDROID
+        (void) platform;
+        (void) info;
         return false;
     #elif SDL_PLATFORM_EMSCRIPTEN
+        (void) platform;
+        (void) info;
         return false;
     #endif
     }

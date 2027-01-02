@@ -251,7 +251,7 @@ namespace bolt
                 }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 {
-                    SDL_MouseButtonEvent mouse = e.button;
+                    // SDL_MouseButtonEvent mouse = e.button;
                     input.mouse.down = true;
                     input.mouse.buttonFlags = SDL_GetMouseState(&input.mouse.pos.x, &input.mouse.pos.y);
 
@@ -572,7 +572,7 @@ namespace bolt
         for (auto& editor : ui.editor)
         {
             Rectangle text_area = editor.get_text_area();
-            Rectangle title_area = editor.get_title_area();
+            // Rectangle title_area = editor.get_title_area();
 
             if (editor.resize.resize)
             {
@@ -729,7 +729,7 @@ namespace bolt
                         int step = utf8_previous(s, field->m_cursor);
 
                         int selectionPos = field->m_selection_point;
-                        field->m_cursor = std::max(0, field->m_cursor - step);
+                        field->m_cursor = bolt::max(0, field->m_cursor - step);
 
                         Font f = catalog.get_font(field->fontId);
                         field->update_text(render, f, true);
@@ -793,6 +793,7 @@ namespace bolt
 
                 return true;
             }
+            default: break;
         }
 
         return false;

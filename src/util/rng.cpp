@@ -14,7 +14,7 @@ namespace bolt
         u32 buckets = max / range;
         u32 limit = buckets * range;
 
-        int result = 0;
+        u32 result = 0;
 
         do {
             result = x->next();

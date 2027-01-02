@@ -971,10 +971,10 @@ namespace bolt
             return false;
         }
 
-        SDL_GPUBufferCreateInfo vertexBufferCI = { SDL_GPU_BUFFERUSAGE_VERTEX, InitVertexBufferSize };
-        SDL_GPUBufferCreateInfo indexBufferCI = { SDL_GPU_BUFFERUSAGE_INDEX, InitIndexBufferSize };
-        SDL_GPUBufferCreateInfo instanceBufferCI = { SDL_GPU_BUFFERUSAGE_VERTEX, InitInstanceBufferSize };
-        SDL_GPUBufferCreateInfo lightBufferCI = { SDL_GPU_BUFFERUSAGE_VERTEX, InitInstanceBufferSize };
+        SDL_GPUBufferCreateInfo vertexBufferCI = { SDL_GPU_BUFFERUSAGE_VERTEX, InitVertexBufferSize, 0 };
+        SDL_GPUBufferCreateInfo indexBufferCI = { SDL_GPU_BUFFERUSAGE_INDEX, InitIndexBufferSize, 0 };
+        SDL_GPUBufferCreateInfo instanceBufferCI = { SDL_GPU_BUFFERUSAGE_VERTEX, InitInstanceBufferSize, 0 };
+        SDL_GPUBufferCreateInfo lightBufferCI = { SDL_GPU_BUFFERUSAGE_VERTEX, InitInstanceBufferSize, 0 };
 
         SDL_GPUBuffer* vertex_buffer = SDL_CreateGPUBuffer(render->device, &vertexBufferCI);
         SDL_GPUBuffer* index_buffer = SDL_CreateGPUBuffer(render->device, &indexBufferCI);
@@ -1278,8 +1278,6 @@ namespace bolt
     {
         if (width == 0)  width = render_size.x;
         if (height == 0) height = render_size.y;
-        float half_width = width/2;
-        float half_height = height/2;
 
         switch (usage)
         {
@@ -1571,13 +1569,13 @@ namespace bolt
 
         if (buffer.size < nsize)
         {
-            #ifdef GRAPHICS_DEBUG
+            #if GRAPHICS_DEBUG
             log_info("GPU Buffer Resize: %d", nsize);
             #endif // GRAPHICS_DEBUG
 
             if (buffer.per_frame)
             {
-                SDL_GPUBufferCreateInfo ci = { buffer.usage, nsize };
+                SDL_GPUBufferCreateInfo ci = { buffer.usage, nsize, 0 };
                 SDL_GPUBuffer *gbuffer = SDL_CreateGPUBuffer(device, &ci);
                 if (!gbuffer)
                 {
@@ -1608,7 +1606,8 @@ namespace bolt
             GPUBuffer& buffer = render->buffers.get_ref(resize.buffer);
             SDL_GPUBufferCreateInfo ci = {
                 .usage = buffer.usage,
-                .size = resize.new_size
+                .size = resize.new_size,
+                .props = 0
             };
 
             SDL_GPUBuffer *new_buffer = SDL_CreateGPUBuffer(render->device, &ci);
@@ -1762,7 +1761,6 @@ namespace bolt
         {
             PointLight* memory = (PointLight*) SDL_MapGPUTransferBuffer(render.device, render.light_transfer_buffer.buffer, false);
             if (!memory) return false;
-            GraphicsPipeline& pipeline = render.graphics[render.graphics_light];
 
             u32 index = 0;
             for (auto& light : render.lights)
@@ -2068,8 +2066,8 @@ namespace bolt
 
         if (live_vertices == vbuffer.used && live_indices == ibuffer.used) return true;
 
-        SDL_GPUBufferCreateInfo vertex_ci = { .usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = vbuffer.size };
-        SDL_GPUBufferCreateInfo index_ci = { .usage = SDL_GPU_BUFFERUSAGE_INDEX, .size = ibuffer.size };
+        SDL_GPUBufferCreateInfo vertex_ci = { .usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = vbuffer.size, .props = 0 };
+        SDL_GPUBufferCreateInfo index_ci = { .usage = SDL_GPU_BUFFERUSAGE_INDEX, .size = ibuffer.size, .props = 0 };
         SDL_GPUBuffer *new_vb = SDL_CreateGPUBuffer(this->device, &vertex_ci);
         SDL_GPUBuffer *new_ib = SDL_CreateGPUBuffer(this->device, &index_ci);
         if (!(new_vb || new_ib))
@@ -2138,7 +2136,7 @@ namespace bolt
         // panic on an invalid handle
         GPUTexture& tex = get_texture(texture);
 
-        if (tex.width != surface->w || tex.height != surface->h)
+        if ((int)tex.width != surface->w || (int)tex.height != surface->h)
         {
             GPUTexture replace = make_texture(tex.format, surface->w, surface->h);
             if (!replace.texture)
@@ -2412,8 +2410,6 @@ namespace bolt
         u32 index_needed = upload.info.index_size + isize;
         u32 needed_size = vertex_needed + index_needed;
 
-        log_info("%d %d %d", vertex_needed, index_needed, needed_size);
-
         BufferHandle vb = upload.info.get_vertex_buffer(this);
         BufferHandle ib = upload.info.get_index_buffer(this);
 
@@ -2436,12 +2432,7 @@ namespace bolt
         MeshId mesh = per_frame ? MeshId(mesh_ref_frame.add(reference), per_frame) : MeshId(mesh_ref.add(reference), per_frame);
 
         data.mesh = mesh;
-        DArray<VertexInstance> verts (data.vertices.size());
-        DArray<u16> indices (data.indices.size());
-        for (VertexInstance v : data.vertices) verts.add(v);
-        for (u16 i : data.indices) indices.add(i);
         upload.payload.add(data);
-        // manual move
         data.vertices.reset_fields();
         data.indices.reset_fields();
 

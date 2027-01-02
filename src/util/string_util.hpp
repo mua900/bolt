@@ -6,7 +6,7 @@
 namespace bolt
 {
 
-    int string_length(const char* cstr);
+    u32 string_length(const char* cstr);
 
     struct String {
         const char* data = NULL;
@@ -14,10 +14,10 @@ namespace bolt
 
         String () {}
     	explicit String (const char* d) : data(d), size(string_length(d)) {}
-        String (const char* d, int s) : data(d), size(s) {}
+        String (const char* d, u32 s) : data(d), size(s) {}
     	String (const BinaryData& b) : data((const char*)b.data), size(b.size) {}
 
-        bool advance(int amount);
+        bool advance(u32 amount);
 
         char operator[](int index) const { return data[index]; }
         bool operator==(const String& other) const;
@@ -37,17 +37,17 @@ namespace bolt
     String make_string(const char* s);
     bool string_compare(String s1, String s2);
     bool string_starts_with(String s, String start);
-    int string_match_start(String s1, String s2);
-    int string_match_character(const String s, int offset, char c);
-    int string_find_character(String s, int offset, char c);
+    u32 string_match_start(String s1, String s2);
+    u32 string_match_character(const String s, u32 offset, char c);
+    int string_find_character(String s, u32 offset, char c); // -1 on error
     String string_slice(String s, int start, int end);
     String string_slice_to_character(String s, int start, char c);
     String string_get_extension(String s);  // the extension
     String string_get_file_name(String s);  // the string except the extension
     u64 string_hash(String s);
 
-    String next_word(String source, int& offset, char delimeter);
-    String string_get_paren_content(String source, int& offset, char delimOpen, char delimClose);
+    String next_word(String source, u32& offset, char delimeter);
+    String string_get_paren_content(String source, u32& offset, char delimOpen, char delimClose);
 
     // wrappers on libc functions
     int string_to_integer(String s, bool* success);
@@ -185,14 +185,14 @@ namespace bolt
 
     struct String_Builder {
         char* buffer = nullptr;
-        int buffer_capacity = 0;
-        int cursor = 0;
+        u32 buffer_capacity = 0;
+        u32 cursor = 0;
 
         String_Builder() {
             create(128);
         }
 
-        String_Builder(int initial_capacity);
+        String_Builder(u32 initial_capacity);
 
         ~String_Builder() {
             if (buffer) {
@@ -239,26 +239,26 @@ namespace bolt
 
         bool is_empty() const { return cursor == 0; }
         const char* get_end() const { return buffer + cursor; }
-        void create(int initial_capacity);
-        int append(String string);
-        int append_path(String string);  // expect / as the separator and replace it with \\ on windows
-        int append_char(char ch);
-        int append_integer(int n);
-        int append_hex(int n);
-    	int append_float(float n);
+        void create(u32 initial_capacity);
+        u32 append(String string);
+        u32 append_path(String string);  // expect / as the separator and replace it with \\ on windows
+        u32 append_char(char ch);
+        u32 append_integer(int n);
+        u32 append_hex(int n);
+    	u32 append_float(float n);
         String put_string(String s);
         String put_path(String path);
         const char* c_string();
         bool ends_with(String s) const;
-        void remove(int amount);  // remove the last n characters from the buffer
-        void remove_slice(int start, int end);
-        int clear_and_append(String s);
-        int clear_and_append_float(float n);
-        int append_many(String* strings, int n);
+        void remove(u32 amount);  // remove the last n characters from the buffer
+        void remove_slice(u32 start, u32 end);
+        u32 clear_and_append(String s);
+        u32 clear_and_append_float(float n);
+        u32 append_many(String* strings, int n);
         void free_buffer();
         void clear();
         String to_string();
-        String slice(int start, int length) const;
+        String slice(u32 start, u32 length) const;
         String get_string(StringReference ref) const { return slice(ref.offset, ref.length); }
         StringReference put_string_reference(String s) {
             int offset = cursor;
@@ -272,20 +272,20 @@ namespace bolt
             }
             return StringReference{ offset, s.size };
         }
-        int ensure_size(int size);
+        u32 ensure_size(u32 size);
     private:
         void resize();
         void clear_values() { buffer = nullptr; buffer_capacity = 0; cursor = 0; }
     };
 
 
-    int utf8_handle_start_character(u8 c);
+    u32 utf8_handle_start_character(u8 c);
     bool utf8_is_continuation(u8 c);
 
-    int utf8_next(String s, int offset);
-    int utf8_previous(String s, int offset);
+    u32 utf8_next(String s, u32 offset);
+    u32 utf8_previous(String s, u32 offset);
 
-    int string_length_utf8(String s);
+    u32 string_length_utf8(String s);
 
 } // namespace
 

@@ -69,6 +69,9 @@ namespace bolt
 
     void process_command(Application *app, ApplicationConsole *console, String command)
     {
+        (void) app;
+        (void) console;
+        (void) command;
         // @todo
     }
 } // namespace

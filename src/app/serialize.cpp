@@ -58,7 +58,7 @@ namespace bolt {
 
         s.trim();
 
-        int cursor = 0;
+        u32 cursor = 0;
         String line = s;
 
         // comment
@@ -93,13 +93,12 @@ namespace bolt {
             line = next_word(s, cursor, '\n');
             line.trim();
             // comment
-            ASSERT(line.size >= 0);
             if (line.size == 0 || line.data[0] == ';')
             {
                 continue;
             }
 
-            int lineCursor = 0;
+            u32 lineCursor = 0;
             String a0 = next_word(line, lineCursor, ' ');
             // since we called trim() already, this is really just the rest of it
             String a1 = next_word(line, lineCursor, ' ');

@@ -26,7 +26,7 @@ namespace bolt
 
     struct KeyboardState {
         const bool* keys = {};
-        int num_keys = {};
+        u32 num_keys = {};
         SDL_Keymod mod_state = {};
 
         bool do_input = false;

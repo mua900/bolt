@@ -26,7 +26,7 @@ namespace bolt {
     struct Action
     {
         Input input[ActionMaxInput] = {};
-        int num_input = 0;
+        u32 num_input = 0;
         AnalogInputBehavior analog_behavior = {};
         float threshold = 0;
 

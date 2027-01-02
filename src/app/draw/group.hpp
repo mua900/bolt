@@ -33,11 +33,11 @@ namespace bolt
 
         bool is_valid() const
         {
-            return draw != -1;
+            return draw != 0xffff;
         }
     };
 
-    #define DRAW_GROUPID_INVALID        DrawId(-1, -1)
+    #define DRAW_GROUPID_INVALID    DrawId(0xffff, 0xffff)
 
     enum DrawGroupFlags
     {

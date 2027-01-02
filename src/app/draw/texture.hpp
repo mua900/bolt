@@ -20,11 +20,11 @@ namespace bolt
 
         bool is_valid() const
         {
-            return (index != -1) && (mip_levels != 0);
+            return (index != 0xffff) && (mip_levels != 0);
         }
     };
 
-    #define TEXTURE_INVALID Texture(-1, 0)
+    #define TEXTURE_INVALID Texture(0xffff, 0)
 
     using TextureFormat = SDL_GPUTextureFormat;
 

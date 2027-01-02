@@ -69,7 +69,7 @@ namespace bolt
 
         Asset() : kind(ASSET_KIND_ZERO), identifier(NullAssetId)
         {
-            memset(&data, 0, sizeof(data));
+            data = {};
         }
         Asset(AssetKind kind) : kind(kind), identifier(NullAssetId)
         {
@@ -95,6 +95,7 @@ namespace bolt
                     data.shader = {};
                     break;
                 }
+                default: {}
             }
         }
     };

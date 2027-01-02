@@ -29,7 +29,6 @@ bool init_callback(void *userdata, bolt::Application *app)
 
     bolt::MeshId mesh_id = app->render.make_mesh(data);
     data.reset();
-    bolt::log_info("%d", mesh_id.index);
     if (!mesh_id.is_valid())
     {
         bolt::log_error("Couldn't make a mesh");

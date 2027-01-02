@@ -79,6 +79,8 @@ namespace bolt
         fprintf(stderr, "%s\n", buffer);
 
         va_end(args);
+    #else
+        (void) format;
     #endif // DEBUG
     }
 } // namespace

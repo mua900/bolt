@@ -50,18 +50,18 @@ namespace bolt
 			}
 		}
 
-		void ensure_size(int capacity) {
+		void ensure_size(u32 capacity) {
 			if (m_capacity < capacity) {
 				resize(capacity);
 			}
 		}
 
-		void resize(int size) {
+		void resize(u32 size) {
 			T* new_buffer = new T[size]();
 
-			int new_size = (size < m_capacity) ? size : m_capacity;
+			u32 new_size = (size < m_capacity) ? size : m_capacity;
 
-			for (int i = 0; i < new_size; i++) {
+			for (u32 i = 0; i < new_size; i++) {
 				new_buffer[i] = m_data[i];
 			}
 
@@ -78,7 +78,7 @@ namespace bolt
 		LinearBuffer(LinearBuffer& buffer)
 		{
 			resize(buffer.m_capacity);
-			for (int i = 0; i < m_capacity; i++)
+			for (u32 i = 0; i < m_capacity; i++)
 			{
 				m_data[i] = buffer[m_data];
 			}
@@ -251,7 +251,7 @@ namespace bolt
 			int index = elem_index % BUCKET_SIZE;
 
 			if (!in_bounds(elem_index)) panic("Out of bounds bucket list replace");
-			if (!buckets[bucket_index].occupied_flags & BIT(index)) _count += 1;
+			if (!(buckets[bucket_index].occupied_flags & BIT(index))) _count += 1;
 			buckets[bucket_index].elements[index] = elem;
 			buckets[bucket_index].occupied_flags |= BIT(index);
 			return elem_index;

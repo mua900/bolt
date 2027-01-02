@@ -137,6 +137,15 @@ if (WIN32)
 	target_link_libraries(bolt PRIVATE dxgi)
 endif()
 
+option(EXTRA_WARNINGS "Enable more compiler warnings" ON)
+if (EXTRA_WARNINGS)
+	if (MSVC)
+		target_compile_options(bolt PRIVATE /W4)
+	else()
+		target_compile_options(bolt PRIVATE -Wall -Wextra -pedantic)
+	endif()
+endif()
+
 option(BUILD_EXAMPLE_PROGRAMS "Build the example programs" OFF)
 
 if (BUILD_EXAMPLE_PROGRAMS)
